@@ -1,0 +1,274 @@
+import { useState } from "react";
+import { useMutation } from "@tanstack/react-query";
+import { FileText, Image, Mail, Table, Plus, Download } from "lucide-react";
+import { apiRequest } from "@/lib/queryClient";
+import { useToast } from "@/hooks/use-toast";
+import { Card, CardContent } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+
+interface OrderPreviewProps {
+  order?: any;
+}
+
+export default function OrderPreview({ order }: OrderPreviewProps) {
+  const { toast } = useToast();
+
+  const exportPDFMutation = useMutation({
+    mutationFn: async (orderId: string) => {
+      const response = await fetch(`/api/export/${orderId}/pdf`, {
+        method: 'POST',
+      });
+      if (!response.ok) throw new Error('Export failed');
+      return response.blob();
+    },
+    onSuccess: (blob, orderId) => {
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `confirmation-${orderId}.pdf`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      
+      toast({
+        title: "PDF 下載成功",
+        description: "確認單已下載完成",
+      });
+    },
+    onError: () => {
+      toast({
+        title: "下載失敗",
+        description: "無法下載 PDF 檔案",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const exportJPGMutation = useMutation({
+    mutationFn: async (orderId: string) => {
+      const response = await fetch(`/api/export/${orderId}/jpg`, {
+        method: 'POST',
+      });
+      if (!response.ok) throw new Error('Export failed');
+      return response.blob();
+    },
+    onSuccess: (blob, orderId) => {
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `confirmation-${orderId}.jpg`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      
+      toast({
+        title: "JPG 下載成功",
+        description: "確認單已下載完成",
+      });
+    },
+    onError: () => {
+      toast({
+        title: "下載失敗",
+        description: "無法下載 JPG 檔案",
+        variant: "destructive",
+      });
+    },
+  });
+
+  if (!order) {
+    return (
+      <div className="space-y-6">
+        <Card>
+          <CardContent className="p-6">
+            <div className="flex items-center justify-between mb-4">
+              <h2 className="text-xl font-bold text-gray-900">確認單預覽</h2>
+            </div>
+            <div className="border border-gray-200 rounded-lg p-4 bg-gray-50 min-h-[400px] flex items-center justify-center">
+              <div className="text-center text-gray-500">
+                <FileText className="h-12 w-12 mx-auto mb-4" />
+                <p>請先建立訂單以預覽確認單</p>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+        
+        <Card>
+          <CardContent className="p-6">
+            <h3 className="text-lg font-semibold text-gray-900 mb-4">快速操作</h3>
+            <div className="space-y-3">
+              <Button disabled className="w-full">
+                <Mail className="h-4 w-4 mr-2" />
+                發送確認單給客戶
+              </Button>
+              <Button disabled className="w-full" variant="outline">
+                <Table className="h-4 w-4 mr-2" />
+                加入訂單總表
+              </Button>
+              <Button disabled className="w-full" variant="secondary">
+                <Plus className="h-4 w-4 mr-2" />
+                建立新訂單
+              </Button>
+            </div>
+          </CardContent>
+        </Card>
+      </div>
+    );
+  }
+
+  const formatDate = (dateStr: string) => {
+    return new Date(dateStr).toLocaleDateString('zh-TW');
+  };
+
+  const formatCurrency = (amount: string) => {
+    return new Intl.NumberFormat('zh-TW', {
+      style: 'currency',
+      currency: 'TWD',
+      minimumFractionDigits: 0
+    }).format(parseFloat(amount));
+  };
+
+  const getStatusBadge = (status: string) => {
+    const statusMap = {
+      pending: { label: "待確認", variant: "secondary" as const },
+      confirmed: { label: "已確認", variant: "default" as const },
+      completed: { label: "已完成", variant: "outline" as const },
+      cancelled: { label: "已取消", variant: "destructive" as const }
+    };
+    
+    const statusInfo = statusMap[status as keyof typeof statusMap] || statusMap.pending;
+    return <Badge variant={statusInfo.variant}>{statusInfo.label}</Badge>;
+  };
+
+  return (
+    <div className="space-y-6">
+      <Card>
+        <CardContent className="p-6">
+          <div className="flex items-center justify-between mb-4">
+            <h2 className="text-xl font-bold text-gray-900">確認單預覽</h2>
+            <div className="flex space-x-2">
+              <Button
+                size="sm"
+                variant="destructive"
+                onClick={() => exportPDFMutation.mutate(order.id)}
+                disabled={exportPDFMutation.isPending}
+              >
+                <FileText className="h-4 w-4 mr-1" />
+                PDF
+              </Button>
+              <Button
+                size="sm"
+                className="bg-primary-600 hover:bg-primary-700"
+                onClick={() => exportJPGMutation.mutate(order.id)}
+                disabled={exportJPGMutation.isPending}
+              >
+                <Image className="h-4 w-4 mr-1" />
+                JPG
+              </Button>
+            </div>
+          </div>
+
+          {/* Confirmation Document Preview */}
+          <div className="border border-gray-200 rounded-lg p-4 bg-gray-50 min-h-[500px]">
+            <div className="bg-white p-6 rounded shadow-sm">
+              {/* Company Header */}
+              <div className="flex items-center justify-between mb-6 border-b pb-4">
+                <div className="flex items-center space-x-3">
+                  <div className="w-8 h-8 bg-primary-500 rounded flex items-center justify-center">
+                    <span className="text-white text-lg">✈</span>
+                  </div>
+                  <div>
+                    <h3 className="text-xl font-bold text-gray-900">極致旅行社</h3>
+                    <p className="text-sm text-gray-600">Excellence Travel Agency</p>
+                  </div>
+                </div>
+                <div className="text-right text-sm text-gray-600">
+                  <p>交觀甲 12345 號</p>
+                  <p>品保北 54321 號</p>
+                </div>
+              </div>
+
+              {/* Order Information */}
+              <div className="text-center mb-6">
+                <h2 className="text-2xl font-bold text-gray-900 mb-2">旅遊確認單</h2>
+                <p className="text-lg text-gray-700">訂單編號: <span className="font-mono">{order.id}</span></p>
+                <div className="mt-2">
+                  {getStatusBadge(order.status)}
+                </div>
+              </div>
+
+              {/* Customer and Trip Details */}
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
+                <div>
+                  <h4 className="font-semibold text-gray-900 mb-3">客戶資訊</h4>
+                  <div className="space-y-2 text-sm">
+                    <p><span className="font-medium">姓名:</span> {order.customerName}</p>
+                    <p><span className="font-medium">電話:</span> {order.customerPhone}</p>
+                    <p><span className="font-medium">信箱:</span> {order.customerEmail}</p>
+                    <p><span className="font-medium">人數:</span> {order.passengerCount}人</p>
+                  </div>
+                </div>
+                <div>
+                  <h4 className="font-semibold text-gray-900 mb-3">行程資訊</h4>
+                  <div className="space-y-2 text-sm">
+                    <p><span className="font-medium">行程:</span> {order.tripName}</p>
+                    <p><span className="font-medium">代碼:</span> {order.tripCode}</p>
+                    <p><span className="font-medium">出發:</span> {formatDate(order.startDate)}</p>
+                    <p><span className="font-medium">回程:</span> {formatDate(order.endDate)}</p>
+                  </div>
+                </div>
+              </div>
+
+              {/* Price Breakdown */}
+              <div className="border-t pt-4">
+                <h4 className="font-semibold text-gray-900 mb-3">費用明細</h4>
+                <div className="space-y-2 text-sm">
+                  <div className="flex justify-between">
+                    <span>行程費用 (每人)</span>
+                    <span>{formatCurrency((parseFloat(order.sellingPrice) / order.passengerCount).toString())}</span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span>人數</span>
+                    <span>{order.passengerCount}人</span>
+                  </div>
+                  <div className="flex justify-between font-semibold text-lg border-t pt-2">
+                    <span>總金額</span>
+                    <span className="text-primary-600">{formatCurrency(order.sellingPrice)}</span>
+                  </div>
+                </div>
+              </div>
+
+              {/* Footer */}
+              <div className="mt-8 pt-4 border-t text-center text-xs text-gray-500">
+                <p>此確認單由系統自動產生，如有疑問請聯繫客服專線: (02) 1234-5678</p>
+                <p className="mt-1">產生時間: {new Date().toLocaleString('zh-TW')}</p>
+              </div>
+            </div>
+          </div>
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardContent className="p-6">
+          <h3 className="text-lg font-semibold text-gray-900 mb-4">快速操作</h3>
+          <div className="space-y-3">
+            <Button className="w-full bg-success-600 hover:bg-success-700">
+              <Mail className="h-4 w-4 mr-2" />
+              發送確認單給客戶
+            </Button>
+            <Button className="w-full" variant="outline">
+              <Table className="h-4 w-4 mr-2" />
+              加入訂單總表
+            </Button>
+            <Button className="w-full" variant="secondary">
+              <Plus className="h-4 w-4 mr-2" />
+              建立新訂單
+            </Button>
+          </div>
+        </CardContent>
+      </Card>
+    </div>
+  );
+}

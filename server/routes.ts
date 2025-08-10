@@ -1,0 +1,187 @@
+import type { Express } from "express";
+import { createServer, type Server } from "http";
+import { storage } from "./storage";
+import { insertOrderSchema } from "@shared/schema";
+import { z } from "zod";
+import { googleSheetsService } from "./services/google-sheets";
+import { pdfGenerator } from "./services/pdf-generator";
+
+export async function registerRoutes(app: Express): Promise<Server> {
+  
+  // Orders endpoints
+  app.post("/api/orders", async (req, res) => {
+    try {
+      const validatedData = insertOrderSchema.parse(req.body);
+      const order = await storage.createOrder(validatedData);
+      res.json(order);
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        res.status(400).json({ message: "Invalid data", errors: error.errors });
+      } else {
+        res.status(500).json({ message: "Internal server error" });
+      }
+    }
+  });
+
+  app.get("/api/orders", async (req, res) => {
+    try {
+      const orders = await storage.getAllOrders();
+      res.json(orders);
+    } catch (error) {
+      res.status(500).json({ message: "Internal server error" });
+    }
+  });
+
+  app.get("/api/orders/:id", async (req, res) => {
+    try {
+      const order = await storage.getOrder(req.params.id);
+      if (!order) {
+        res.status(404).json({ message: "Order not found" });
+        return;
+      }
+      res.json(order);
+    } catch (error) {
+      res.status(500).json({ message: "Internal server error" });
+    }
+  });
+
+  app.put("/api/orders/:id", async (req, res) => {
+    try {
+      const updates = req.body;
+      const order = await storage.updateOrder(req.params.id, updates);
+      if (!order) {
+        res.status(404).json({ message: "Order not found" });
+        return;
+      }
+      res.json(order);
+    } catch (error) {
+      res.status(500).json({ message: "Internal server error" });
+    }
+  });
+
+  app.delete("/api/orders/:id", async (req, res) => {
+    try {
+      const deleted = await storage.deleteOrder(req.params.id);
+      if (!deleted) {
+        res.status(404).json({ message: "Order not found" });
+        return;
+      }
+      res.json({ message: "Order deleted successfully" });
+    } catch (error) {
+      res.status(500).json({ message: "Internal server error" });
+    }
+  });
+
+  // Trips endpoints
+  app.get("/api/trips", async (req, res) => {
+    try {
+      const trips = await storage.getAllTrips();
+      res.json(trips);
+    } catch (error) {
+      res.status(500).json({ message: "Internal server error" });
+    }
+  });
+
+  app.get("/api/trips/:code", async (req, res) => {
+    try {
+      const trip = await storage.getTripByCode(req.params.code);
+      if (!trip) {
+        res.status(404).json({ message: "Trip not found" });
+        return;
+      }
+      res.json(trip);
+    } catch (error) {
+      res.status(500).json({ message: "Internal server error" });
+    }
+  });
+
+  // Google Sheets sync
+  app.post("/api/sync/google-sheets", async (req, res) => {
+    try {
+      const result = await googleSheetsService.syncOrders();
+      await storage.updateSync("success");
+      res.json(result);
+    } catch (error) {
+      await storage.updateSync("error", error instanceof Error ? error.message : "Unknown error");
+      res.status(500).json({ message: "Sync failed", error: error instanceof Error ? error.message : "Unknown error" });
+    }
+  });
+
+  app.get("/api/sync/status", async (req, res) => {
+    try {
+      const syncStatus = await storage.getLastSync();
+      res.json(syncStatus);
+    } catch (error) {
+      res.status(500).json({ message: "Internal server error" });
+    }
+  });
+
+  // PDF/JPG export
+  app.post("/api/export/:orderId/pdf", async (req, res) => {
+    try {
+      const order = await storage.getOrder(req.params.orderId);
+      if (!order) {
+        res.status(404).json({ message: "Order not found" });
+        return;
+      }
+
+      const pdfBuffer = await pdfGenerator.generatePDF(order);
+      
+      res.setHeader('Content-Type', 'application/pdf');
+      res.setHeader('Content-Disposition', `attachment; filename="confirmation-${order.id}.pdf"`);
+      res.send(pdfBuffer);
+    } catch (error) {
+      res.status(500).json({ message: "PDF generation failed", error: error instanceof Error ? error.message : "Unknown error" });
+    }
+  });
+
+  app.post("/api/export/:orderId/jpg", async (req, res) => {
+    try {
+      const order = await storage.getOrder(req.params.orderId);
+      if (!order) {
+        res.status(404).json({ message: "Order not found" });
+        return;
+      }
+
+      const jpgBuffer = await pdfGenerator.generateJPG(order);
+      
+      res.setHeader('Content-Type', 'image/jpeg');
+      res.setHeader('Content-Disposition', `attachment; filename="confirmation-${order.id}.jpg"`);
+      res.send(jpgBuffer);
+    } catch (error) {
+      res.status(500).json({ message: "JPG generation failed", error: error instanceof Error ? error.message : "Unknown error" });
+    }
+  });
+
+  // Statistics endpoint
+  app.get("/api/stats", async (req, res) => {
+    try {
+      const orders = await storage.getAllOrders();
+      const currentMonth = new Date().getMonth();
+      const currentYear = new Date().getFullYear();
+      
+      const monthlyOrders = orders.filter(order => {
+        const orderDate = new Date(order.createdAt!);
+        return orderDate.getMonth() === currentMonth && orderDate.getFullYear() === currentYear;
+      });
+
+      const monthlyRevenue = monthlyOrders.reduce((sum, order) => sum + parseFloat(order.sellingPrice), 0);
+      const monthlyProfit = monthlyOrders.reduce((sum, order) => sum + parseFloat(order.profit), 0);
+      const avgProfitMargin = monthlyOrders.length > 0 
+        ? monthlyOrders.reduce((sum, order) => sum + parseFloat(order.profitMargin), 0) / monthlyOrders.length
+        : 0;
+
+      res.json({
+        monthlyOrders: monthlyOrders.length,
+        monthlyRevenue,
+        monthlyProfit,
+        avgProfitMargin: avgProfitMargin.toFixed(1)
+      });
+    } catch (error) {
+      res.status(500).json({ message: "Internal server error" });
+    }
+  });
+
+  const httpServer = createServer(app);
+  return httpServer;
+}

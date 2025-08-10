@@ -1,0 +1,168 @@
+import { type Order, type Trip, type InsertOrder, type InsertTrip, type SheetsSync } from "@shared/schema";
+import { randomUUID } from "crypto";
+
+export interface IStorage {
+  // Orders
+  createOrder(order: InsertOrder): Promise<Order>;
+  getOrder(id: string): Promise<Order | undefined>;
+  getAllOrders(): Promise<Order[]>;
+  updateOrder(id: string, updates: Partial<Order>): Promise<Order | undefined>;
+  deleteOrder(id: string): Promise<boolean>;
+
+  // Trips
+  createTrip(trip: InsertTrip): Promise<Trip>;
+  getAllTrips(): Promise<Trip[]>;
+  getTripByCode(code: string): Promise<Trip | undefined>;
+
+  // Sheets sync
+  getLastSync(): Promise<SheetsSync | undefined>;
+  updateSync(status: string, errorMessage?: string): Promise<SheetsSync>;
+}
+
+export class MemStorage implements IStorage {
+  private orders: Map<string, Order>;
+  private trips: Map<string, Trip>;
+  private lastSync: SheetsSync | undefined;
+
+  constructor() {
+    this.orders = new Map();
+    this.trips = new Map();
+    
+    // Initialize with some sample trips
+    this.initializeTrips();
+  }
+
+  private initializeTrips() {
+    const sampleTrips: Trip[] = [
+      {
+        id: "1",
+        name: "韓國首爾四日遊",
+        code: "KR-SEL-4D",
+        baseCost: "35000.00",
+        basePrice: "42000.00",
+        duration: 4,
+        destination: "韓國首爾"
+      },
+      {
+        id: "2",
+        name: "日本關西五日遊",
+        code: "JP-KAN-5D",
+        baseCost: "45000.00",
+        basePrice: "55000.00",
+        duration: 5,
+        destination: "日本關西"
+      },
+      {
+        id: "3",
+        name: "泰國曼谷六日遊",
+        code: "TH-BKK-6D",
+        baseCost: "32000.00",
+        basePrice: "38000.00",
+        duration: 6,
+        destination: "泰國曼谷"
+      }
+    ];
+
+    sampleTrips.forEach(trip => this.trips.set(trip.id, trip));
+  }
+
+  private generateOrderId(): string {
+    const now = new Date();
+    const year = now.getFullYear();
+    const month = String(now.getMonth() + 1).padStart(2, '0');
+    const day = String(now.getDate()).padStart(2, '0');
+    const random = Math.floor(Math.random() * 1000).toString().padStart(3, '0');
+    return `TW${year}${month}${day}${random}`;
+  }
+
+  // Orders
+  async createOrder(insertOrder: InsertOrder): Promise<Order> {
+    const id = this.generateOrderId();
+    const profit = parseFloat(insertOrder.sellingPrice) - parseFloat(insertOrder.costPrice);
+    const profitMargin = (profit / parseFloat(insertOrder.sellingPrice)) * 100;
+    
+    const order: Order = {
+      ...insertOrder,
+      id,
+      profit: profit.toFixed(2),
+      profitMargin: profitMargin.toFixed(2),
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    };
+    
+    this.orders.set(id, order);
+    return order;
+  }
+
+  async getOrder(id: string): Promise<Order | undefined> {
+    return this.orders.get(id);
+  }
+
+  async getAllOrders(): Promise<Order[]> {
+    return Array.from(this.orders.values()).sort((a, b) => 
+      new Date(b.createdAt!).getTime() - new Date(a.createdAt!).getTime()
+    );
+  }
+
+  async updateOrder(id: string, updates: Partial<Order>): Promise<Order | undefined> {
+    const existingOrder = this.orders.get(id);
+    if (!existingOrder) return undefined;
+
+    const updatedOrder = { 
+      ...existingOrder, 
+      ...updates, 
+      updatedAt: new Date() 
+    };
+
+    // Recalculate profit if cost or selling price changed
+    if (updates.costPrice || updates.sellingPrice) {
+      const cost = parseFloat(updates.costPrice || existingOrder.costPrice);
+      const selling = parseFloat(updates.sellingPrice || existingOrder.sellingPrice);
+      const profit = selling - cost;
+      const profitMargin = (profit / selling) * 100;
+      
+      updatedOrder.profit = profit.toFixed(2);
+      updatedOrder.profitMargin = profitMargin.toFixed(2);
+    }
+
+    this.orders.set(id, updatedOrder);
+    return updatedOrder;
+  }
+
+  async deleteOrder(id: string): Promise<boolean> {
+    return this.orders.delete(id);
+  }
+
+  // Trips
+  async createTrip(insertTrip: InsertTrip): Promise<Trip> {
+    const id = randomUUID();
+    const trip: Trip = { ...insertTrip, id };
+    this.trips.set(id, trip);
+    return trip;
+  }
+
+  async getAllTrips(): Promise<Trip[]> {
+    return Array.from(this.trips.values());
+  }
+
+  async getTripByCode(code: string): Promise<Trip | undefined> {
+    return Array.from(this.trips.values()).find(trip => trip.code === code);
+  }
+
+  // Sheets sync
+  async getLastSync(): Promise<SheetsSync | undefined> {
+    return this.lastSync;
+  }
+
+  async updateSync(status: string, errorMessage?: string): Promise<SheetsSync> {
+    this.lastSync = {
+      id: randomUUID(),
+      lastSync: new Date(),
+      status,
+      errorMessage: errorMessage || null,
+    };
+    return this.lastSync;
+  }
+}
+
+export const storage = new MemStorage();
