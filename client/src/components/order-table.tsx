@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { Search, Edit, Eye, Trash2 } from "lucide-react";
+import { Search, Edit, Eye, Trash2, FileText, Image, Calculator } from "lucide-react";
 import { apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { Card, CardContent } from "@/components/ui/card";
@@ -92,6 +92,44 @@ export default function OrderTable({ onOrderSelect, onOrderEdit }: OrderTablePro
     }
   };
 
+  const handleExport = async (orderId: string, format: 'pdf' | 'jpg' | 'quote') => {
+    try {
+      const response = await fetch(`/api/export/${orderId}/${format}`, {
+        method: 'POST',
+      });
+      
+      if (!response.ok) {
+        throw new Error('Export failed');
+      }
+      
+      const blob = await response.blob();
+      const url = window.URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.style.display = 'none';
+      a.href = url;
+      
+      const fileExtension = format === 'pdf' ? 'pdf' : format === 'jpg' ? 'jpg' : 'pdf';
+      const fileName = format === 'quote' ? `quote-${orderId}.${fileExtension}` : `confirmation-${orderId}.${fileExtension}`;
+      a.download = fileName;
+      
+      document.body.appendChild(a);
+      a.click();
+      window.URL.revokeObjectURL(url);
+      document.body.removeChild(a);
+      
+      toast({
+        title: "成功",
+        description: `${format === 'quote' ? '報價單' : '確認單'}下載完成`,
+      });
+    } catch (error) {
+      toast({
+        title: "錯誤",
+        description: `${format === 'quote' ? '報價單' : '確認單'}下載失敗`,
+        variant: "destructive",
+      });
+    }
+  };
+
   return (
     <div className="mt-12">
       <Card>
@@ -161,12 +199,40 @@ export default function OrderTable({ onOrderSelect, onOrderEdit }: OrderTablePro
                         </TableCell>
                         <TableCell>{getStatusBadge(order.status)}</TableCell>
                         <TableCell>
-                          <div className="flex space-x-2">
+                          <div className="flex space-x-1">
+                            <Button 
+                              size="sm" 
+                              variant="outline"
+                              onClick={() => handleExport(order.id, 'pdf')}
+                              className="text-blue-600 hover:text-blue-900"
+                              title="下載確認單 (PDF)"
+                            >
+                              <FileText className="h-4 w-4" />
+                            </Button>
+                            <Button 
+                              size="sm" 
+                              variant="outline"
+                              onClick={() => handleExport(order.id, 'jpg')}
+                              className="text-green-600 hover:text-green-900"
+                              title="下載確認單 (JPG)"
+                            >
+                              <Image className="h-4 w-4" />
+                            </Button>
+                            <Button 
+                              size="sm" 
+                              variant="outline"
+                              onClick={() => handleExport(order.id, 'quote')}
+                              className="text-purple-600 hover:text-purple-900"
+                              title="下載報價單"
+                            >
+                              <Calculator className="h-4 w-4" />
+                            </Button>
                             <Button 
                               size="sm" 
                               variant="outline"
                               onClick={() => onOrderEdit?.(order)}
                               className="text-primary-600 hover:text-primary-900"
+                              title="編輯訂單"
                             >
                               <Edit className="h-4 w-4" />
                             </Button>
@@ -175,6 +241,7 @@ export default function OrderTable({ onOrderSelect, onOrderEdit }: OrderTablePro
                               variant="outline"
                               onClick={() => onOrderSelect?.(order)}
                               className="text-success-600 hover:text-success-900"
+                              title="查看詳情"
                             >
                               <Eye className="h-4 w-4" />
                             </Button>
@@ -184,6 +251,7 @@ export default function OrderTable({ onOrderSelect, onOrderEdit }: OrderTablePro
                               onClick={() => handleDeleteOrder(order.id)}
                               disabled={deleteOrderMutation.isPending}
                               className="text-red-600 hover:text-red-900"
+                              title="刪除訂單"
                             >
                               <Trash2 className="h-4 w-4" />
                             </Button>
