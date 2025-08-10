@@ -78,6 +78,38 @@ export default function OrderPreview({ order }: OrderPreviewProps) {
     },
   });
 
+  const exportQuoteMutation = useMutation({
+    mutationFn: async (orderId: string) => {
+      const response = await fetch(`/api/export/${orderId}/quote`, {
+        method: 'POST',
+      });
+      if (!response.ok) throw new Error('Quote export failed');
+      return response.blob();
+    },
+    onSuccess: (blob, orderId) => {
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `quote-${orderId}.pdf`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      
+      toast({
+        title: "報價單下載成功",
+        description: "報價單已下載完成",
+      });
+    },
+    onError: () => {
+      toast({
+        title: "下載失敗",
+        description: "無法下載報價單",
+        variant: "destructive",
+      });
+    },
+  });
+
   if (!order) {
     return (
       <div className="space-y-6">
@@ -166,6 +198,15 @@ export default function OrderPreview({ order }: OrderPreviewProps) {
               >
                 <Image className="h-4 w-4 mr-1" />
                 JPG
+              </Button>
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={() => exportQuoteMutation.mutate(order.id)}
+                disabled={exportQuoteMutation.isPending}
+              >
+                <Download className="h-4 w-4 mr-1" />
+                報價單
               </Button>
             </div>
           </div>

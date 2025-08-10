@@ -43,6 +43,8 @@ export default function OrderForm({ onOrderCreated }: OrderFormProps) {
       costPrice: "",
       sellingPrice: "",
       status: "pending",
+      customerNotes: "",
+      internalNotes: "",
     },
   });
 
@@ -349,6 +351,47 @@ export default function OrderForm({ onOrderCreated }: OrderFormProps) {
                     利潤率: <span className="font-semibold text-success-600">{profitMargin}%</span>
                   </div>
                 </div>
+              </div>
+            </div>
+
+            {/* Notes Section */}
+            <div>
+              <h3 className="text-lg font-semibold text-gray-900 mb-4">備註資訊</h3>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <FormField
+                  control={form.control}
+                  name="customerNotes"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>客戶備註（會顯示在確認單上）</FormLabel>
+                      <FormControl>
+                        <textarea
+                          {...field}
+                          className="min-h-[100px] px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent resize-none w-full"
+                          placeholder="客戶特殊需求或注意事項..."
+                        />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+                <FormField
+                  control={form.control}
+                  name="internalNotes"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>內部備註（僅供內部參考）</FormLabel>
+                      <FormControl>
+                        <textarea
+                          {...field}
+                          className="min-h-[100px] px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent resize-none w-full"
+                          placeholder="內部作業注意事項..."
+                        />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
               </div>
             </div>
 

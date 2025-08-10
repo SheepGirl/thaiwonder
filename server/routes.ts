@@ -1,7 +1,7 @@
 import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
-import { insertOrderSchema } from "@shared/schema";
+import { insertOrderSchema, insertSystemSettingsSchema } from "@shared/schema";
 import { z } from "zod";
 import { googleSheetsService } from "./services/google-sheets";
 import { pdfGenerator } from "./services/pdf-generator";
@@ -125,7 +125,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return;
       }
 
-      const pdfBuffer = await pdfGenerator.generatePDF(order);
+      const settings = await storage.getSystemSettings();
+      const pdfBuffer = await pdfGenerator.generatePDF(order, settings);
       
       res.setHeader('Content-Type', 'application/pdf');
       res.setHeader('Content-Disposition', `attachment; filename="confirmation-${order.id}.pdf"`);
@@ -143,7 +144,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return;
       }
 
-      const jpgBuffer = await pdfGenerator.generateJPG(order);
+      const settings = await storage.getSystemSettings();
+      const jpgBuffer = await pdfGenerator.generateJPG(order, settings);
       
       res.setHeader('Content-Type', 'image/jpeg');
       res.setHeader('Content-Disposition', `attachment; filename="confirmation-${order.id}.jpg"`);
@@ -179,6 +181,50 @@ export async function registerRoutes(app: Express): Promise<Server> {
       });
     } catch (error) {
       res.status(500).json({ message: "Internal server error" });
+    }
+  });
+
+  // System settings endpoints
+  app.get("/api/settings", async (req, res) => {
+    try {
+      const settings = await storage.getSystemSettings();
+      res.json(settings);
+    } catch (error) {
+      res.status(500).json({ message: "Internal server error" });
+    }
+  });
+
+  app.put("/api/settings", async (req, res) => {
+    try {
+      const validatedData = insertSystemSettingsSchema.parse(req.body);
+      const settings = await storage.updateSystemSettings(validatedData);
+      res.json(settings);
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        res.status(400).json({ message: "Invalid data", errors: error.errors });
+      } else {
+        res.status(500).json({ message: "Internal server error" });
+      }
+    }
+  });
+
+  // Generate quote from order
+  app.post("/api/export/:orderId/quote", async (req, res) => {
+    try {
+      const order = await storage.getOrder(req.params.orderId);
+      if (!order) {
+        res.status(404).json({ message: "Order not found" });
+        return;
+      }
+
+      const settings = await storage.getSystemSettings();
+      const pdfBuffer = await pdfGenerator.generateQuote(order, settings);
+      
+      res.setHeader('Content-Type', 'application/pdf');
+      res.setHeader('Content-Disposition', `attachment; filename="quote-${order.id}.pdf"`);
+      res.send(pdfBuffer);
+    } catch (error) {
+      res.status(500).json({ message: "Quote generation failed", error: error instanceof Error ? error.message : "Unknown error" });
     }
   });
 

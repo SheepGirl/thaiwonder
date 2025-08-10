@@ -19,6 +19,8 @@ export const orders = pgTable("orders", {
   profit: decimal("profit", { precision: 10, scale: 2 }).notNull(),
   profitMargin: decimal("profit_margin", { precision: 5, scale: 2 }).notNull(),
   status: text("status").notNull().default("pending"),
+  customerNotes: text("customer_notes").default(""),
+  internalNotes: text("internal_notes").default(""),
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
 });
@@ -42,6 +44,20 @@ export const sheetsSync = pgTable("sheets_sync", {
   errorMessage: text("error_message"),
 });
 
+// System settings
+export const systemSettings = pgTable("system_settings", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  companyName: text("company_name").notNull().default("極致旅行社"),
+  companyPhone: text("company_phone").notNull().default("(02) 1234-5678"),
+  companyEmail: text("company_email").notNull().default("info@excellence-travel.com"),
+  companyAddress: text("company_address").notNull().default("台北市信義區信義路五段7號"),
+  licenseNumber: text("license_number").notNull().default("交觀甲 12345 號"),
+  insuranceNumber: text("insurance_number").notNull().default("品保北 54321 號"),
+  cancellationPolicy: text("cancellation_policy").notNull().default("出發前7天內取消收取50%手續費，出發前3天內取消收取100%手續費"),
+  importantNotes: text("important_notes").notNull().default("請攜帶有效護照及簽證，建議提前2小時抵達機場"),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
 export const insertOrderSchema = createInsertSchema(orders).omit({
   id: true,
   profit: true,
@@ -54,8 +70,15 @@ export const insertTripSchema = createInsertSchema(trips).omit({
   id: true,
 });
 
+export const insertSystemSettingsSchema = createInsertSchema(systemSettings).omit({
+  id: true,
+  updatedAt: true,
+});
+
 export type InsertOrder = z.infer<typeof insertOrderSchema>;
 export type Order = typeof orders.$inferSelect;
 export type Trip = typeof trips.$inferSelect;
 export type InsertTrip = z.infer<typeof insertTripSchema>;
 export type SheetsSync = typeof sheetsSync.$inferSelect;
+export type SystemSettings = typeof systemSettings.$inferSelect;
+export type InsertSystemSettings = z.infer<typeof insertSystemSettingsSchema>;

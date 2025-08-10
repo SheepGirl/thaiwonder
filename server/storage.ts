@@ -1,4 +1,4 @@
-import { type Order, type Trip, type InsertOrder, type InsertTrip, type SheetsSync } from "@shared/schema";
+import { type Order, type Trip, type InsertOrder, type InsertTrip, type SheetsSync, type SystemSettings, type InsertSystemSettings } from "@shared/schema";
 import { randomUUID } from "crypto";
 
 export interface IStorage {
@@ -17,16 +17,35 @@ export interface IStorage {
   // Sheets sync
   getLastSync(): Promise<SheetsSync | undefined>;
   updateSync(status: string, errorMessage?: string): Promise<SheetsSync>;
+
+  // System settings
+  getSystemSettings(): Promise<SystemSettings>;
+  updateSystemSettings(settings: Partial<InsertSystemSettings>): Promise<SystemSettings>;
 }
 
 export class MemStorage implements IStorage {
   private orders: Map<string, Order>;
   private trips: Map<string, Trip>;
   private lastSync: SheetsSync | undefined;
+  private systemSettings: SystemSettings;
 
   constructor() {
     this.orders = new Map();
     this.trips = new Map();
+    
+    // Initialize with default system settings
+    this.systemSettings = {
+      id: "default",
+      companyName: "極致旅行社",
+      companyPhone: "(02) 1234-5678",
+      companyEmail: "info@excellence-travel.com",
+      companyAddress: "台北市信義區信義路五段7號",
+      licenseNumber: "交觀甲 12345 號",
+      insuranceNumber: "品保北 54321 號",
+      cancellationPolicy: "出發前7天內取消收取50%手續費，出發前3天內取消收取100%手續費",
+      importantNotes: "請攜帶有效護照及簽證，建議提前2小時抵達機場",
+      updatedAt: new Date(),
+    };
     
     // Initialize with some sample trips
     this.initializeTrips();
@@ -163,6 +182,20 @@ export class MemStorage implements IStorage {
       errorMessage: errorMessage || null,
     };
     return this.lastSync;
+  }
+
+  // System settings
+  async getSystemSettings(): Promise<SystemSettings> {
+    return this.systemSettings;
+  }
+
+  async updateSystemSettings(settings: Partial<InsertSystemSettings>): Promise<SystemSettings> {
+    this.systemSettings = {
+      ...this.systemSettings,
+      ...settings,
+      updatedAt: new Date(),
+    };
+    return this.systemSettings;
   }
 }
 

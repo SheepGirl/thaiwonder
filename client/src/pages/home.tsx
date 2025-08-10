@@ -29,10 +29,10 @@ export default function Home() {
               <h1 className="text-xl font-bold text-gray-900">極致旅行社 OP 系統</h1>
             </div>
             <nav className="hidden md:flex space-x-8">
-              <a href="#" className="text-primary-500 border-b-2 border-primary-500 pb-4 px-1 text-sm font-medium">訂單管理</a>
-              <a href="#" className="text-gray-500 hover:text-gray-700 pb-4 px-1 text-sm font-medium">客戶資料</a>
-              <a href="#" className="text-gray-500 hover:text-gray-700 pb-4 px-1 text-sm font-medium">報表分析</a>
-              <a href="#" className="text-gray-500 hover:text-gray-700 pb-4 px-1 text-sm font-medium">系統設定</a>
+              <a href="/" className="text-primary-500 border-b-2 border-primary-500 pb-4 px-1 text-sm font-medium">訂單管理</a>
+              <a href="/customers" className="text-gray-500 hover:text-gray-700 pb-4 px-1 text-sm font-medium">客戶資料</a>
+              <a href="/analytics" className="text-gray-500 hover:text-gray-700 pb-4 px-1 text-sm font-medium">報表分析</a>
+              <a href="/settings" className="text-gray-500 hover:text-gray-700 pb-4 px-1 text-sm font-medium">系統設定</a>
             </nav>
             <div className="flex items-center space-x-4">
               <div className="text-sm text-gray-600">王小明 OP</div>
@@ -54,7 +54,7 @@ export default function Home() {
           </div>
         </div>
 
-        <OrderTable onOrderSelect={handleOrderSelected} />
+        <OrderTable onOrderSelect={handleOrderSelected} onOrderEdit={handleOrderSelected} />
         <StatsCards />
       </div>
     </div>

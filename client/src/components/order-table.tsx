@@ -12,9 +12,10 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 
 interface OrderTableProps {
   onOrderSelect?: (order: any) => void;
+  onOrderEdit?: (order: any) => void;
 }
 
-export default function OrderTable({ onOrderSelect }: OrderTableProps) {
+export default function OrderTable({ onOrderSelect, onOrderEdit }: OrderTableProps) {
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const [searchTerm, setSearchTerm] = useState("");
@@ -143,7 +144,14 @@ export default function OrderTable({ onOrderSelect }: OrderTableProps) {
                   <TableBody>
                     {filteredOrders.map((order: any) => (
                       <TableRow key={order.id} className="hover:bg-gray-50">
-                        <TableCell className="font-mono text-sm">{order.id}</TableCell>
+                        <TableCell className="font-mono text-sm">
+                          <button
+                            onClick={() => onOrderSelect?.(order)}
+                            className="text-primary-600 hover:text-primary-800 underline"
+                          >
+                            {order.id}
+                          </button>
+                        </TableCell>
                         <TableCell>{order.customerName}</TableCell>
                         <TableCell>{order.tripName}</TableCell>
                         <TableCell>{formatDate(order.startDate)}</TableCell>
@@ -154,7 +162,12 @@ export default function OrderTable({ onOrderSelect }: OrderTableProps) {
                         <TableCell>{getStatusBadge(order.status)}</TableCell>
                         <TableCell>
                           <div className="flex space-x-2">
-                            <Button size="sm" variant="outline">
+                            <Button 
+                              size="sm" 
+                              variant="outline"
+                              onClick={() => onOrderEdit?.(order)}
+                              className="text-primary-600 hover:text-primary-900"
+                            >
                               <Edit className="h-4 w-4" />
                             </Button>
                             <Button 

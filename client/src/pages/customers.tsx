@@ -1,0 +1,170 @@
+import { useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { Search, User, Phone, Mail, Calendar } from "lucide-react";
+import { Card, CardContent } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+
+export default function Customers() {
+  const [searchTerm, setSearchTerm] = useState("");
+
+  const { data: orders = [], isLoading } = useQuery<any[]>({
+    queryKey: ["/api/orders"],
+  });
+
+  // Extract unique customers from orders
+  const customers = orders.reduce((acc: any[], order: any) => {
+    const existingCustomer = acc.find(c => c.email === order.customerEmail);
+    if (existingCustomer) {
+      existingCustomer.orders.push(order);
+      existingCustomer.totalSpent += parseFloat(order.sellingPrice);
+    } else {
+      acc.push({
+        name: order.customerName,
+        phone: order.customerPhone,
+        email: order.customerEmail,
+        orders: [order],
+        totalSpent: parseFloat(order.sellingPrice),
+        lastOrder: order.createdAt,
+      });
+    }
+    return acc;
+  }, []);
+
+  const filteredCustomers = customers.filter((customer: any) => 
+    customer.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+    customer.email.toLowerCase().includes(searchTerm.toLowerCase()) ||
+    customer.phone.includes(searchTerm)
+  );
+
+  const formatCurrency = (amount: number) => {
+    return new Intl.NumberFormat('zh-TW', {
+      style: 'currency',
+      currency: 'TWD',
+      minimumFractionDigits: 0
+    }).format(amount);
+  };
+
+  const formatDate = (dateStr: string) => {
+    return new Date(dateStr).toLocaleDateString('zh-TW');
+  };
+
+  return (
+    <div className="min-h-screen bg-secondary-50 font-noto">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        <Card>
+          <CardContent className="p-6">
+            <div className="flex items-center justify-between mb-6">
+              <h1 className="text-2xl font-bold text-gray-900">客戶資料管理</h1>
+              <div className="relative w-80">
+                <Search className="absolute left-3 top-3 h-4 w-4 text-gray-400" />
+                <Input
+                  placeholder="搜尋客戶姓名、電話或信箱..."
+                  value={searchTerm}
+                  onChange={(e) => setSearchTerm(e.target.value)}
+                  className="pl-10"
+                />
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-4 gap-6 mb-8">
+              <div className="bg-primary-50 p-4 rounded-lg">
+                <div className="flex items-center">
+                  <User className="h-8 w-8 text-primary-600" />
+                  <div className="ml-3">
+                    <p className="text-sm font-medium text-primary-600">總客戶數</p>
+                    <p className="text-2xl font-semibold text-primary-900">{customers.length}</p>
+                  </div>
+                </div>
+              </div>
+              <div className="bg-success-50 p-4 rounded-lg">
+                <div className="flex items-center">
+                  <Calendar className="h-8 w-8 text-success-600" />
+                  <div className="ml-3">
+                    <p className="text-sm font-medium text-success-600">本月新客戶</p>
+                    <p className="text-2xl font-semibold text-success-900">
+                      {customers.filter((c: any) => 
+                        new Date(c.lastOrder).getMonth() === new Date().getMonth()
+                      ).length}
+                    </p>
+                  </div>
+                </div>
+              </div>
+              <div className="bg-warning-50 p-4 rounded-lg">
+                <div className="flex items-center">
+                  <Phone className="h-8 w-8 text-warning-600" />
+                  <div className="ml-3">
+                    <p className="text-sm font-medium text-warning-600">回頭客</p>
+                    <p className="text-2xl font-semibold text-warning-900">
+                      {customers.filter((c: any) => c.orders.length > 1).length}
+                    </p>
+                  </div>
+                </div>
+              </div>
+              <div className="bg-purple-50 p-4 rounded-lg">
+                <div className="flex items-center">
+                  <Mail className="h-8 w-8 text-purple-600" />
+                  <div className="ml-3">
+                    <p className="text-sm font-medium text-purple-600">平均消費</p>
+                    <p className="text-2xl font-semibold text-purple-900">
+                      {formatCurrency(
+                        customers.length > 0 
+                          ? customers.reduce((sum: number, c: any) => sum + c.totalSpent, 0) / customers.length
+                          : 0
+                      )}
+                    </p>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {isLoading ? (
+              <div className="text-center py-8">載入中...</div>
+            ) : (
+              <>
+                <div className="overflow-x-auto">
+                  <Table>
+                    <TableHeader>
+                      <TableRow>
+                        <TableHead>客戶姓名</TableHead>
+                        <TableHead>聯絡電話</TableHead>
+                        <TableHead>電子郵件</TableHead>
+                        <TableHead>訂單數量</TableHead>
+                        <TableHead>總消費金額</TableHead>
+                        <TableHead>最後訂單</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {filteredCustomers.map((customer: any, index: number) => (
+                        <TableRow key={index} className="hover:bg-gray-50">
+                          <TableCell className="font-medium">{customer.name}</TableCell>
+                          <TableCell>{customer.phone}</TableCell>
+                          <TableCell>{customer.email}</TableCell>
+                          <TableCell>
+                            <span className="inline-flex px-2 py-1 text-xs font-semibold rounded-full bg-primary-100 text-primary-800">
+                              {customer.orders.length} 筆
+                            </span>
+                          </TableCell>
+                          <TableCell className="font-medium text-success-600">
+                            {formatCurrency(customer.totalSpent)}
+                          </TableCell>
+                          <TableCell>{formatDate(customer.lastOrder)}</TableCell>
+                        </TableRow>
+                      ))}
+                    </TableBody>
+                  </Table>
+                </div>
+
+                {filteredCustomers.length === 0 && (
+                  <div className="text-center py-8 text-gray-500">
+                    {searchTerm ? "找不到符合條件的客戶" : "尚無客戶資料"}
+                  </div>
+                )}
+              </>
+            )}
+          </CardContent>
+        </Card>
+      </div>
+    </div>
+  );
+}

@@ -1,8 +1,8 @@
 import puppeteer from "puppeteer";
-import type { Order } from "@shared/schema";
+import type { Order, SystemSettings } from "@shared/schema";
 
 class PDFGenerator {
-  private async generateHTML(order: Order): Promise<string> {
+  private async generateHTML(order: Order, settings?: SystemSettings, isQuote: boolean = false): Promise<string> {
     const formatDate = (dateStr: string) => {
       return new Date(dateStr).toLocaleDateString('zh-TW', {
         year: 'numeric',
@@ -168,17 +168,19 @@ class PDFGenerator {
         <div class="container">
             <div class="header">
                 <div class="company-info">
-                    <h1>極致旅行社</h1>
+                    <h1>${settings?.companyName || '極致旅行社'}</h1>
                     <p>Excellence Travel Agency</p>
+                    <p style="font-size: 12px; margin-top: 4px;">${settings?.companyAddress || '台北市信義區信義路五段7號'}</p>
+                    <p style="font-size: 12px;">電話: ${settings?.companyPhone || '(02) 1234-5678'} | 信箱: ${settings?.companyEmail || 'info@excellence-travel.com'}</p>
                 </div>
                 <div class="license-info">
-                    <p>交觀甲 12345 號</p>
-                    <p>品保北 54321 號</p>
+                    <p>${settings?.licenseNumber || '交觀甲 12345 號'}</p>
+                    <p>${settings?.insuranceNumber || '品保北 54321 號'}</p>
                 </div>
             </div>
             
             <div class="title">
-                <h2>旅遊確認單</h2>
+                <h2>${isQuote ? '旅遊報價單' : '旅遊確認單'}</h2>
                 <p>訂單編號: ${order.id}</p>
             </div>
             
@@ -240,8 +242,25 @@ class PDFGenerator {
                 </div>
             </div>
             
+            ${order.customerNotes ? `
+            <div style="margin-top: 30px; padding-top: 20px; border-top: 2px solid #e0e0e0;">
+                <h4 style="font-weight: 600; margin-bottom: 10px; color: #333;">備註事項</h4>
+                <p style="font-size: 14px; line-height: 1.6; color: #555; white-space: pre-wrap;">${order.customerNotes}</p>
+            </div>
+            ` : ''}
+            
+            <div style="margin-top: 30px; padding-top: 20px; border-top: 1px solid #e0e0e0;">
+                <h4 style="font-weight: 600; margin-bottom: 10px; color: #333;">取消條款</h4>
+                <p style="font-size: 12px; line-height: 1.5; color: #666;">${settings?.cancellationPolicy || '出發前7天內取消收取50%手續費，出發前3天內取消收取100%手續費'}</p>
+            </div>
+            
+            <div style="margin-top: 20px; padding-top: 20px; border-top: 1px solid #e0e0e0;">
+                <h4 style="font-weight: 600; margin-bottom: 10px; color: #333;">注意事項</h4>
+                <p style="font-size: 12px; line-height: 1.5; color: #666; white-space: pre-wrap;">${settings?.importantNotes || '請攜帶有效護照及簽證，建議提前2小時抵達機場'}</p>
+            </div>
+            
             <div class="footer">
-                <p>此確認單由系統自動產生，如有疑問請聯繫客服專線: (02) 1234-5678</p>
+                <p>此${isQuote ? '報價單' : '確認單'}由系統自動產生，如有疑問請聯繫客服專線: ${settings?.companyPhone || '(02) 1234-5678'}</p>
                 <p>產生時間: ${new Date().toLocaleString('zh-TW')}</p>
             </div>
         </div>
@@ -250,7 +269,7 @@ class PDFGenerator {
     `;
   }
 
-  async generatePDF(order: Order): Promise<Buffer> {
+  async generatePDF(order: Order, settings?: SystemSettings): Promise<Buffer> {
     const browser = await puppeteer.launch({
       headless: true,
       args: ['--no-sandbox', '--disable-setuid-sandbox']
@@ -258,7 +277,7 @@ class PDFGenerator {
 
     try {
       const page = await browser.newPage();
-      const html = await this.generateHTML(order);
+      const html = await this.generateHTML(order, settings, false);
       
       await page.setContent(html, { waitUntil: 'networkidle0' });
       
@@ -279,7 +298,7 @@ class PDFGenerator {
     }
   }
 
-  async generateJPG(order: Order): Promise<Buffer> {
+  async generateJPG(order: Order, settings?: SystemSettings): Promise<Buffer> {
     const browser = await puppeteer.launch({
       headless: true,
       args: ['--no-sandbox', '--disable-setuid-sandbox']
@@ -287,7 +306,7 @@ class PDFGenerator {
 
     try {
       const page = await browser.newPage();
-      const html = await this.generateHTML(order);
+      const html = await this.generateHTML(order, settings, false);
       
       await page.setContent(html, { waitUntil: 'networkidle0' });
       await page.setViewport({ width: 800, height: 1200 });
@@ -299,6 +318,35 @@ class PDFGenerator {
       });
 
       return screenshot;
+    } finally {
+      await browser.close();
+    }
+  }
+
+  async generateQuote(order: Order, settings?: SystemSettings): Promise<Buffer> {
+    const browser = await puppeteer.launch({
+      headless: true,
+      args: ['--no-sandbox', '--disable-setuid-sandbox']
+    });
+
+    try {
+      const page = await browser.newPage();
+      const html = await this.generateHTML(order, settings, true);
+      
+      await page.setContent(html, { waitUntil: 'networkidle0' });
+      
+      const pdfBuffer = await page.pdf({
+        format: 'A4',
+        printBackground: true,
+        margin: {
+          top: '20mm',
+          right: '15mm',
+          bottom: '20mm',
+          left: '15mm'
+        }
+      });
+
+      return pdfBuffer;
     } finally {
       await browser.close();
     }
