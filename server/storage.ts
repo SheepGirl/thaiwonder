@@ -7,6 +7,7 @@ export interface IStorage {
   getOrder(id: string): Promise<Order | undefined>;
   getAllOrders(): Promise<Order[]>;
   updateOrder(id: string, updates: Partial<Order>): Promise<Order | undefined>;
+  updateOrderStatus(id: string, status: string): Promise<Order | undefined>;
   deleteOrder(id: string): Promise<boolean>;
 
   // Trips
@@ -58,31 +59,22 @@ export class MemStorage implements IStorage {
         id: "1",
         name: "韓國首爾四日遊",
         code: "KR-SEL-4D",
-        baseCost: "35000.00",
         basePrice: "42000.00",
-        duration: 4,
-        destination: "韓國首爾",
-        region: "東北亞"
+        description: "精彩的韓國首爾四日遊，包含明洞、東大門、梨花女子大學等知名景點"
       },
       {
-        id: "2",
+        id: "2", 
         name: "日本關西五日遊",
         code: "JP-KAN-5D",
-        baseCost: "45000.00",
         basePrice: "55000.00",
-        duration: 5,
-        destination: "日本關西",
-        region: "東北亞"
+        description: "探索日本關西地區，大阪、京都、奈良的經典行程"
       },
       {
         id: "3",
-        name: "泰國曼谷六日遊",
+        name: "泰國曼谷六日遊", 
         code: "TH-BKK-6D",
-        baseCost: "32000.00",
         basePrice: "38000.00",
-        duration: 6,
-        destination: "泰國曼谷",
-        region: "東南亞"
+        description: "泰國曼谷精華遊，包含大皇宮、水上市場、夜市等熱門景點"
       }
     ];
 
@@ -151,6 +143,10 @@ export class MemStorage implements IStorage {
 
     this.orders.set(id, updatedOrder);
     return updatedOrder;
+  }
+
+  async updateOrderStatus(id: string, status: string): Promise<Order | undefined> {
+    return this.updateOrder(id, { status });
   }
 
   async deleteOrder(id: string): Promise<boolean> {

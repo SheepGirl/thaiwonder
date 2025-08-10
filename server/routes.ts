@@ -242,6 +242,49 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Excel export route
+  app.get("/api/export/excel", async (req, res) => {
+    try {
+      const orders = await storage.getAllOrders();
+      const xlsx = require('xlsx');
+      
+      const worksheetData = orders.map(order => ({
+        '訂單編號': order.id,
+        '客戶姓名': order.customerName,
+        '聯絡電話': order.customerPhone,
+        '電子郵件': order.customerEmail,
+        '人數': order.passengerCount,
+        '行程名稱': order.tripName,
+        '行程代碼': order.tripCode,
+        '出發日期': order.startDate,
+        '回程日期': order.endDate,
+        '成本價格': order.costPrice,
+        '售價': order.sellingPrice,
+        '利潤': order.profit,
+        '利潤率': order.profitMargin + '%',
+        '狀態': order.status,
+        '來源': order.source,
+        '建立者': order.createdBy,
+        '地區': order.region,
+        '客戶備註': order.customerNotes,
+        '建立日期': new Date(order.createdAt).toLocaleDateString('zh-TW'),
+      }));
+
+      const worksheet = xlsx.utils.json_to_sheet(worksheetData);
+      const workbook = xlsx.utils.book_new();
+      xlsx.utils.book_append_sheet(workbook, worksheet, '客戶訂單資料');
+
+      const buffer = xlsx.write(workbook, { type: 'buffer', bookType: 'xlsx' });
+      
+      res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+      res.setHeader('Content-Disposition', `attachment; filename="customer-orders-${new Date().toISOString().split('T')[0]}.xlsx"`);
+      res.send(buffer);
+    } catch (error) {
+      console.error('Excel export error:', error);
+      res.status(500).json({ message: "導出失敗" });
+    }
+  });
+
   const httpServer = createServer(app);
   return httpServer;
 }

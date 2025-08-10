@@ -115,13 +115,13 @@ export default function OrdersPage() {
 
   const getStatusBadge = (status: string) => {
     const statusMap = {
-      pending: { label: "待確認", className: "bg-yellow-100 text-yellow-800" },
-      confirmed: { label: "已確認", className: "bg-green-100 text-green-800" },
-      completed: { label: "已完成", className: "bg-blue-100 text-blue-800" },
-      cancelled: { label: "已取消", className: "bg-red-100 text-red-800" }
+      "待確認": { label: "待確認", className: "bg-yellow-100 text-yellow-800" },
+      "已匯款": { label: "已匯款", className: "bg-green-100 text-green-800" },
+      "已下單": { label: "已下單", className: "bg-blue-100 text-blue-800" },
+      "已取消": { label: "已取消", className: "bg-red-100 text-red-800" }
     };
     
-    const statusInfo = statusMap[status as keyof typeof statusMap] || statusMap.pending;
+    const statusInfo = statusMap[status as keyof typeof statusMap] || statusMap["待確認"];
     return (
       <Badge className={statusInfo.className}>
         {statusInfo.label}
@@ -216,6 +216,22 @@ export default function OrdersPage() {
             <CardTitle className="text-2xl font-bold text-gray-900">訂單總表</CardTitle>
           </CardHeader>
           <CardContent>
+            {/* 標題和操作按鈕 */}
+            <div className="flex items-center justify-between mb-6">
+              <div>
+                <h2 className="text-lg font-semibold text-gray-900">管理所有旅遊訂單</h2>
+              </div>
+              <Button
+                onClick={() => {
+                  window.open('/api/export/excel', '_blank');
+                }}
+                className="bg-green-600 hover:bg-green-700"
+              >
+                <FileText className="h-4 w-4 mr-2" />
+                導出 Excel
+              </Button>
+            </div>
+
             {/* 搜尋和篩選器 */}
             <div className="flex flex-wrap gap-4 mb-6">
               <div className="relative flex-1 min-w-[200px]">
@@ -234,10 +250,10 @@ export default function OrdersPage() {
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="all">全部狀態</SelectItem>
-                  <SelectItem value="pending">待確認</SelectItem>
-                  <SelectItem value="confirmed">已確認</SelectItem>
-                  <SelectItem value="completed">已完成</SelectItem>
-                  <SelectItem value="cancelled">已取消</SelectItem>
+                  <SelectItem value="待確認">待確認</SelectItem>
+                  <SelectItem value="已匯款">已匯款</SelectItem>
+                  <SelectItem value="已下單">已下單</SelectItem>
+                  <SelectItem value="已取消">已取消</SelectItem>
                 </SelectContent>
               </Select>
 

@@ -18,7 +18,7 @@ export const orders = pgTable("orders", {
   sellingPrice: decimal("selling_price", { precision: 10, scale: 2 }).notNull(),
   profit: decimal("profit", { precision: 10, scale: 2 }).notNull(),
   profitMargin: decimal("profit_margin", { precision: 5, scale: 2 }).notNull(),
-  status: text("status").notNull().default("pending"),
+  status: text("status").notNull().default("待確認"),
   source: text("source").notNull().default("網站"),
   createdBy: text("created_by").notNull().default("系統"),
   region: text("region"),
@@ -33,11 +33,8 @@ export const trips = pgTable("trips", {
   id: varchar("id").primaryKey(),
   name: text("name").notNull(),
   code: text("code").notNull(),
-  baseCost: decimal("base_cost", { precision: 10, scale: 2 }).notNull(),
   basePrice: decimal("base_price", { precision: 10, scale: 2 }).notNull(),
-  duration: integer("duration").notNull(),
-  destination: text("destination").notNull(),
-  region: text("region").notNull(),
+  description: text("description"),
 });
 
 // Google Sheets sync log
@@ -69,6 +66,9 @@ export const insertOrderSchema = createInsertSchema(orders).omit({
   profitMargin: true,
   createdAt: true,
   updatedAt: true,
+}).extend({
+  cancellationPolicy: z.string().optional(),
+  importantNotes: z.string().optional(),
 });
 
 export const insertTripSchema = createInsertSchema(trips).omit({
@@ -86,6 +86,8 @@ export type InsertOrder = z.infer<typeof insertOrderSchema>;
 export type Order = typeof orders.$inferSelect;
 export type Trip = typeof trips.$inferSelect;
 export type InsertTrip = z.infer<typeof insertTripSchema>;
+export type TripData = InsertTrip;
 export type SheetsSync = typeof sheetsSync.$inferSelect;
 export type SystemSettings = typeof systemSettings.$inferSelect;
 export type InsertSystemSettings = z.infer<typeof insertSystemSettingsSchema>;
+export type SystemSettingsData = InsertSystemSettings;

@@ -42,9 +42,14 @@ export default function OrderForm({ onOrderCreated }: OrderFormProps) {
       endDate: "",
       costPrice: "",
       sellingPrice: "",
-      status: "pending",
+      status: "待確認",
       customerNotes: "",
       internalNotes: "",
+      source: "網路訂單",
+      createdBy: "",
+      region: "",
+      cancellationPolicy: "",
+      importantNotes: "",
     },
   });
 
