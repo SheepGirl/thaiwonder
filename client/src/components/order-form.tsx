@@ -210,20 +210,16 @@ export default function OrderForm({ onOrderCreated }: OrderFormProps) {
                   render={({ field }) => (
                     <FormItem>
                       <FormLabel>旅客人數</FormLabel>
-                      <Select value={field.value?.toString()} onValueChange={(value) => field.onChange(parseInt(value))}>
-                        <FormControl>
-                          <SelectTrigger>
-                            <SelectValue />
-                          </SelectTrigger>
-                        </FormControl>
-                        <SelectContent>
-                          <SelectItem value="1">1人</SelectItem>
-                          <SelectItem value="2">2人</SelectItem>
-                          <SelectItem value="3">3人</SelectItem>
-                          <SelectItem value="4">4人</SelectItem>
-                          <SelectItem value="5">5人以上</SelectItem>
-                        </SelectContent>
-                      </Select>
+                      <FormControl>
+                        <Input
+                          type="number"
+                          placeholder="請輸入人數"
+                          {...field}
+                          onChange={(e) => field.onChange(parseInt(e.target.value) || 0)}
+                          min="1"
+                          max="50"
+                        />
+                      </FormControl>
                       <FormMessage />
                     </FormItem>
                   )}

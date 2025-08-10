@@ -1,12 +1,17 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Search, User, Phone, Mail, Calendar } from "lucide-react";
+import { Search, User, Phone, Mail, Calendar, Eye, ShoppingBag } from "lucide-react";
+import Navigation from "@/components/navigation";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
+import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { Badge } from "@/components/ui/badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 
 export default function Customers() {
   const [searchTerm, setSearchTerm] = useState("");
+  const [selectedCustomer, setSelectedCustomer] = useState<any>(null);
 
   const { data: orders = [], isLoading } = useQuery<any[]>({
     queryKey: ["/api/orders"],
@@ -51,6 +56,7 @@ export default function Customers() {
 
   return (
     <div className="min-h-screen bg-secondary-50 font-noto">
+      <Navigation />
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         <Card>
           <CardContent className="p-6">
@@ -132,6 +138,7 @@ export default function Customers() {
                         <TableHead>訂單數量</TableHead>
                         <TableHead>總消費金額</TableHead>
                         <TableHead>最後訂單</TableHead>
+                        <TableHead>操作</TableHead>
                       </TableRow>
                     </TableHeader>
                     <TableBody>
@@ -149,6 +156,85 @@ export default function Customers() {
                             {formatCurrency(customer.totalSpent)}
                           </TableCell>
                           <TableCell>{formatDate(customer.lastOrder)}</TableCell>
+                          <TableCell>
+                            <Dialog>
+                              <DialogTrigger asChild>
+                                <Button 
+                                  size="sm" 
+                                  variant="outline"
+                                  onClick={() => setSelectedCustomer(customer)}
+                                >
+                                  <Eye className="h-4 w-4 mr-1" />
+                                  查看
+                                </Button>
+                              </DialogTrigger>
+                              <DialogContent className="max-w-4xl">
+                                <DialogHeader>
+                                  <DialogTitle className="flex items-center">
+                                    <User className="h-5 w-5 mr-2" />
+                                    {customer.name} 的購買記錄
+                                  </DialogTitle>
+                                </DialogHeader>
+                                <div className="mt-4">
+                                  <div className="grid grid-cols-3 gap-4 mb-6">
+                                    <div className="text-center p-4 bg-primary-50 rounded-lg">
+                                      <div className="text-2xl font-bold text-primary-600">{customer.orders.length}</div>
+                                      <div className="text-sm text-primary-600">總訂單數</div>
+                                    </div>
+                                    <div className="text-center p-4 bg-success-50 rounded-lg">
+                                      <div className="text-2xl font-bold text-success-600">{formatCurrency(customer.totalSpent)}</div>
+                                      <div className="text-sm text-success-600">總消費金額</div>
+                                    </div>
+                                    <div className="text-center p-4 bg-purple-50 rounded-lg">
+                                      <div className="text-2xl font-bold text-purple-600">{formatCurrency(customer.totalSpent / customer.orders.length)}</div>
+                                      <div className="text-sm text-purple-600">平均消費</div>
+                                    </div>
+                                  </div>
+                                  <div className="space-y-4">
+                                    <h4 className="font-semibold flex items-center">
+                                      <ShoppingBag className="h-4 w-4 mr-2" />
+                                      購買記錄
+                                    </h4>
+                                    <div className="max-h-96 overflow-y-auto">
+                                      <Table>
+                                        <TableHeader>
+                                          <TableRow>
+                                            <TableHead>訂單編號</TableHead>
+                                            <TableHead>行程名稱</TableHead>
+                                            <TableHead>出發日期</TableHead>
+                                            <TableHead>金額</TableHead>
+                                            <TableHead>狀態</TableHead>
+                                          </TableRow>
+                                        </TableHeader>
+                                        <TableBody>
+                                          {customer.orders.map((order: any) => (
+                                            <TableRow key={order.id}>
+                                              <TableCell className="font-mono text-sm">{order.id}</TableCell>
+                                              <TableCell>{order.tripName}</TableCell>
+                                              <TableCell>{formatDate(order.startDate)}</TableCell>
+                                              <TableCell className="font-medium text-success-600">
+                                                {formatCurrency(parseFloat(order.sellingPrice))}
+                                              </TableCell>
+                                              <TableCell>
+                                                <Badge variant={
+                                                  order.status === 'completed' ? 'default' : 
+                                                  order.status === 'confirmed' ? 'secondary' : 'outline'
+                                                }>
+                                                  {order.status === 'pending' ? '待確認' :
+                                                   order.status === 'confirmed' ? '已確認' :
+                                                   order.status === 'completed' ? '已完成' : '已取消'}
+                                                </Badge>
+                                              </TableCell>
+                                            </TableRow>
+                                          ))}
+                                        </TableBody>
+                                      </Table>
+                                    </div>
+                                  </div>
+                                </div>
+                              </DialogContent>
+                            </Dialog>
+                          </TableCell>
                         </TableRow>
                       ))}
                     </TableBody>

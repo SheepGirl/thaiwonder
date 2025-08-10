@@ -4,6 +4,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { z } from "zod";
 import { Save, Building, Phone, Mail, MapPin, FileText, AlertTriangle } from "lucide-react";
+import Navigation from "@/components/navigation";
 import { insertSystemSettingsSchema } from "@shared/schema";
 import { apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
@@ -90,6 +91,7 @@ export default function Settings() {
 
   return (
     <div className="min-h-screen bg-secondary-50 font-noto">
+      <Navigation />
       <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         <div className="mb-8">
           <h1 className="text-2xl font-bold text-gray-900">系統設定</h1>
