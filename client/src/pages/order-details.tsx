@@ -174,6 +174,10 @@ export default function OrderDetailsPage() {
               <Download className="h-4 w-4 mr-2" />
               報價單
             </Button>
+            <Button onClick={() => handleExport('jpg')} className="bg-blue-600 hover:bg-blue-700">
+              <Download className="h-4 w-4 mr-2" />
+              確認單 JPG
+            </Button>
           </div>
         </div>
 

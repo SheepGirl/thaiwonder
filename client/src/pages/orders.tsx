@@ -165,6 +165,23 @@ export default function OrdersPage() {
     }
   };
 
+  const handleStatusChange = (orderId: string, newStatus: string) => {
+    updateOrderMutation.mutate({ orderId, data: { status: newStatus } });
+  };
+
+  const getStatusVariant = (status: string) => {
+    switch (status) {
+      case "待確認":
+        return "secondary";
+      case "已匯款":
+        return "default";
+      case "已下單":
+        return "default";
+      default:
+        return "secondary";
+    }
+  };
+
   const handleEditOrder = (order: any) => {
     setEditingOrder(order);
     setIsEditDialogOpen(true);
@@ -348,7 +365,25 @@ export default function OrdersPage() {
                       <TableCell>{formatDate(order.startDate)}</TableCell>
                       <TableCell>{order.passengerCount}</TableCell>
                       <TableCell>{formatCurrency(order.sellingPrice)}</TableCell>
-                      <TableCell>{getStatusBadge(order.status)}</TableCell>
+                      <TableCell>
+                        <Select 
+                          value={order.status} 
+                          onValueChange={(value) => handleStatusChange(order.id, value)}
+                        >
+                          <SelectTrigger className="w-32">
+                            <SelectValue>
+                              <Badge variant={getStatusVariant(order.status)}>
+                                {order.status}
+                              </Badge>
+                            </SelectValue>
+                          </SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="待確認">待確認</SelectItem>
+                            <SelectItem value="已匯款">已匯款</SelectItem>
+                            <SelectItem value="已下單">已下單</SelectItem>
+                          </SelectContent>
+                        </Select>
+                      </TableCell>
                       <TableCell>{order.region || '-'}</TableCell>
                       <TableCell>{order.source}</TableCell>
                       <TableCell>{order.createdBy}</TableCell>

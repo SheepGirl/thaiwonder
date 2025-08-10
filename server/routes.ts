@@ -1,8 +1,9 @@
 import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
-import { insertOrderSchema, insertSystemSettingsSchema } from "@shared/schema";
+import { insertOrderSchema, insertSystemSettingsSchema, insertTripSchema, insertCustomerSchema } from "@shared/schema";
 import { z } from "zod";
+import puppeteer from "puppeteer";
 import { googleSheetsService } from "./services/google-sheets";
 import { pdfGenerator } from "./services/pdf-generator";
 

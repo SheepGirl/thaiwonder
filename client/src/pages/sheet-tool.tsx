@@ -26,10 +26,31 @@ export default function SheetToolPage() {
     }
 
     try {
-      // 解析貼上的表格資料
-      const rows = sheetData.trim().split('\n').map(row => 
-        row.split('\t').map(cell => cell.trim())
-      );
+      let rows: string[][] = [];
+      
+      // 檢查是否為HTML表格
+      if (sheetData.includes('<table') || sheetData.includes('<tr')) {
+        // 解析HTML表格
+        const parser = new DOMParser();
+        const doc = parser.parseFromString(sheetData, 'text/html');
+        const table = doc.querySelector('table');
+        
+        if (table) {
+          const tableRows = table.querySelectorAll('tr');
+          rows = Array.from(tableRows).map(row => {
+            const cells = row.querySelectorAll('td, th');
+            return Array.from(cells).map(cell => cell.textContent?.trim() || '');
+          });
+        } else {
+          throw new Error('無效的HTML表格格式');
+        }
+      } else {
+        // 解析TAB分隔的資料
+        rows = sheetData.trim().split('\n').map(row => 
+          row.split('\t').map(cell => cell.trim())
+        );
+      }
+      
       setTableData(rows);
       
       toast({
@@ -162,14 +183,14 @@ export default function SheetToolPage() {
                   <Label htmlFor="sheetData">試算表資料</Label>
                   <Textarea
                     id="sheetData"
-                    placeholder="請從 Google 試算表複製資料後貼上..."
+                    placeholder="請從 Google 試算表複製資料後貼上，支援 TAB 分隔格式或 HTML 表格..."
                     value={sheetData}
                     onChange={(e) => setSheetData(e.target.value)}
                     rows={12}
                     className="font-mono text-sm"
                   />
                   <p className="text-sm text-gray-500 mt-1">
-                    在 Google 試算表中選取資料後複製 (Ctrl+C)，然後貼上到此處
+                    支援：1) Google 試算表複製貼上 2) HTML 表格格式
                   </p>
                 </div>
 

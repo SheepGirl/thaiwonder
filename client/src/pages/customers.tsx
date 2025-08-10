@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Search, User, Phone, Mail, Calendar, Eye, ShoppingBag } from "lucide-react";
+import { Search, User, Phone, Mail, Calendar, Eye, ShoppingBag, FileText } from "lucide-react";
 import Navigation from "@/components/navigation";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -12,6 +12,28 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 export default function Customers() {
   const [searchTerm, setSearchTerm] = useState("");
   const [selectedCustomer, setSelectedCustomer] = useState<any>(null);
+
+  const handleExportExcel = async () => {
+    try {
+      const xlsx = await import('xlsx');
+      const workbook = xlsx.utils.book_new();
+      
+      const worksheetData = filteredCustomers.map(customer => ({
+        '客戶姓名': customer.name,
+        '電子郵件': customer.email,
+        '聯絡電話': customer.phone,
+        '總訂單數': customer.orders.length,
+        '總消費金額': customer.totalSpent,
+        '最後訂單日期': new Date(customer.lastOrder).toLocaleDateString('zh-TW')
+      }));
+
+      const worksheet = xlsx.utils.json_to_sheet(worksheetData);
+      xlsx.utils.book_append_sheet(workbook, worksheet, '客戶資料');
+      xlsx.writeFile(workbook, `customers-${Date.now()}.xlsx`);
+    } catch (error) {
+      console.error('Export error:', error);
+    }
+  };
 
   const { data: orders = [], isLoading } = useQuery<any[]>({
     queryKey: ["/api/orders"],
