@@ -21,7 +21,7 @@ export default function Navigation() {
             <div className="flex-shrink-0">
               <Plane className="text-primary-500 text-2xl" />
             </div>
-            <h1 className="text-xl font-bold text-gray-900">極致旅行社 OP 系統</h1>
+            <h1 className="text-xl font-bold text-gray-900">泰玩客 OP 系統</h1>
           </div>
           <nav className="hidden md:flex space-x-8">
             {navItems.map((item) => (
@@ -39,7 +39,6 @@ export default function Navigation() {
             ))}
           </nav>
           <div className="flex items-center space-x-4">
-            <div className="text-sm text-gray-600">王小明 OP</div>
             <button className="p-2 rounded-full text-gray-400 hover:text-gray-600">
               <Bell className="h-4 w-4" />
             </button>

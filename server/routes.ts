@@ -73,6 +73,20 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  app.patch("/api/orders/:id/status", async (req, res) => {
+    try {
+      const { status } = req.body;
+      const order = await storage.updateOrderStatus(req.params.id, status);
+      if (!order) {
+        res.status(404).json({ message: "Order not found" });
+        return;
+      }
+      res.json(order);
+    } catch (error) {
+      res.status(500).json({ message: "Internal server error" });
+    }
+  });
+
   app.delete("/api/orders/:id", async (req, res) => {
     try {
       const deleted = await storage.deleteOrder(req.params.id);
@@ -91,6 +105,51 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const trips = await storage.getAllTrips();
       res.json(trips);
+    } catch (error) {
+      res.status(500).json({ message: "Internal server error" });
+    }
+  });
+
+  app.post("/api/trips", async (req, res) => {
+    try {
+      const validatedData = insertTripSchema.parse(req.body);
+      const trip = await storage.createTrip(validatedData);
+      res.json(trip);
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        res.status(400).json({ message: "Invalid data", errors: error.errors });
+      } else {
+        res.status(500).json({ message: "Internal server error" });
+      }
+    }
+  });
+
+  app.put("/api/trips/:id", async (req, res) => {
+    try {
+      const validatedData = insertTripSchema.parse(req.body);
+      const trip = await storage.updateTrip(req.params.id, validatedData);
+      if (!trip) {
+        res.status(404).json({ message: "Trip not found" });
+        return;
+      }
+      res.json(trip);
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        res.status(400).json({ message: "Invalid data", errors: error.errors });
+      } else {
+        res.status(500).json({ message: "Internal server error" });
+      }
+    }
+  });
+
+  app.delete("/api/trips/:id", async (req, res) => {
+    try {
+      const deleted = await storage.deleteTrip(req.params.id);
+      if (!deleted) {
+        res.status(404).json({ message: "Trip not found" });
+        return;
+      }
+      res.json({ message: "Trip deleted successfully" });
     } catch (error) {
       res.status(500).json({ message: "Internal server error" });
     }
@@ -246,7 +305,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.get("/api/export/excel", async (req, res) => {
     try {
       const orders = await storage.getAllOrders();
-      const xlsx = require('xlsx');
+      const xlsx = await import('xlsx');
       
       const worksheetData = orders.map(order => ({
         '訂單編號': order.id,

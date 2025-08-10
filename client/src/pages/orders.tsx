@@ -174,7 +174,7 @@ export default function OrdersPage() {
     if (editingOrder) {
       updateOrderMutation.mutate({
         orderId: editingOrder.id,
-        data: { ...editingOrder, status: newStatus }
+        data: { status: newStatus }
       });
     }
   };
@@ -337,7 +337,7 @@ export default function OrdersPage() {
                       </TableCell>
                       <TableCell className="font-medium">
                         <button
-                          onClick={() => window.open(`/orders/${order.id}`, '_blank')}
+                          onClick={() => window.location.href = `/orders/${order.id}`}
                           className="text-blue-600 hover:text-blue-800 hover:underline"
                         >
                           {order.id}
@@ -430,10 +430,10 @@ export default function OrdersPage() {
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="pending">待確認</SelectItem>
-                      <SelectItem value="confirmed">已確認</SelectItem>
-                      <SelectItem value="completed">已完成</SelectItem>
-                      <SelectItem value="cancelled">已取消</SelectItem>
+                      <SelectItem value="待確認">待確認</SelectItem>
+                      <SelectItem value="已匯款">已匯款</SelectItem>
+                      <SelectItem value="已下單">已下單</SelectItem>
+                      <SelectItem value="已取消">已取消</SelectItem>
                     </SelectContent>
                   </Select>
                 </div>

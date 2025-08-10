@@ -14,6 +14,8 @@ export interface IStorage {
   createTrip(trip: InsertTrip): Promise<Trip>;
   getAllTrips(): Promise<Trip[]>;
   getTripByCode(code: string): Promise<Trip | undefined>;
+  updateTrip(id: string, data: Partial<Trip>): Promise<Trip | undefined>;
+  deleteTrip(id: string): Promise<boolean>;
 
   // Sheets sync
   getLastSync(): Promise<SheetsSync | undefined>;
@@ -167,6 +169,19 @@ export class MemStorage implements IStorage {
 
   async getTripByCode(code: string): Promise<Trip | undefined> {
     return Array.from(this.trips.values()).find(trip => trip.code === code);
+  }
+
+  async updateTrip(id: string, data: Partial<Trip>): Promise<Trip | undefined> {
+    const existing = this.trips.get(id);
+    if (!existing) return undefined;
+    
+    const updated = { ...existing, ...data };
+    this.trips.set(id, updated);
+    return updated;
+  }
+
+  async deleteTrip(id: string): Promise<boolean> {
+    return this.trips.delete(id);
   }
 
   // Sheets sync
