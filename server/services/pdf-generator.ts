@@ -2,7 +2,7 @@ import puppeteer from "puppeteer";
 import type { Order } from "@shared/schema";
 
 class PDFGenerator {
-  private async generateHTML(order: Order): string {
+  private async generateHTML(order: Order): Promise<string> {
     const formatDate = (dateStr: string) => {
       return new Date(dateStr).toLocaleDateString('zh-TW', {
         year: 'numeric',

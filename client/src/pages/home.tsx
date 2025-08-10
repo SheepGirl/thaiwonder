@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { Plane, Bell } from "lucide-react";
 import OrderForm from "@/components/order-form";
 import OrderPreview from "@/components/order-preview";
@@ -5,6 +6,16 @@ import OrderTable from "@/components/order-table";
 import StatsCards from "@/components/stats-cards";
 
 export default function Home() {
+  const [selectedOrder, setSelectedOrder] = useState<any>(null);
+
+  const handleOrderCreated = (order: any) => {
+    setSelectedOrder(order);
+  };
+
+  const handleOrderSelected = (order: any) => {
+    setSelectedOrder(order);
+  };
+
   return (
     <div className="min-h-screen bg-secondary-50 font-noto">
       {/* Header */}
@@ -36,14 +47,14 @@ export default function Home() {
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
           <div className="lg:col-span-2">
-            <OrderForm />
+            <OrderForm onOrderCreated={handleOrderCreated} />
           </div>
           <div>
-            <OrderPreview />
+            <OrderPreview order={selectedOrder} />
           </div>
         </div>
 
-        <OrderTable />
+        <OrderTable onOrderSelect={handleOrderSelected} />
         <StatsCards />
       </div>
     </div>

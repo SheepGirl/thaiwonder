@@ -3,7 +3,7 @@ import { FileText, DollarSign, TrendingUp, Percent } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 
 export default function StatsCards() {
-  const { data: stats } = useQuery({
+  const { data: stats } = useQuery<any>({
     queryKey: ["/api/stats"],
   });
 

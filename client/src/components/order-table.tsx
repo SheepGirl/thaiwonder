@@ -20,7 +20,7 @@ export default function OrderTable({ onOrderSelect }: OrderTableProps) {
   const [searchTerm, setSearchTerm] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
 
-  const { data: orders = [], isLoading } = useQuery({
+  const { data: orders = [], isLoading } = useQuery<any[]>({
     queryKey: ["/api/orders"],
   });
 

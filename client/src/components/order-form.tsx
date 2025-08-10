@@ -47,12 +47,12 @@ export default function OrderForm({ onOrderCreated }: OrderFormProps) {
   });
 
   // Fetch trips data
-  const { data: trips = [] } = useQuery({
+  const { data: trips = [] } = useQuery<any[]>({
     queryKey: ["/api/trips"],
   });
 
   // Fetch sync status
-  const { data: syncStatus } = useQuery({
+  const { data: syncStatus } = useQuery<any>({
     queryKey: ["/api/sync/status"],
   });
 
