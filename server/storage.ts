@@ -17,6 +17,12 @@ export interface IStorage {
   updateTrip(id: string, data: Partial<Trip>): Promise<Trip | undefined>;
   deleteTrip(id: string): Promise<boolean>;
 
+  // Customers  
+  createCustomer(customer: InsertCustomer): Promise<Customer>;
+  getAllCustomers(): Promise<Customer[]>;
+  getCustomerByEmail(email: string): Promise<Customer | undefined>;
+  updateCustomer(id: string, data: Partial<Customer>): Promise<Customer | undefined>;
+
   // Sheets sync
   getLastSync(): Promise<SheetsSync | undefined>;
   updateSync(status: string, errorMessage?: string): Promise<SheetsSync>;
@@ -29,12 +35,14 @@ export interface IStorage {
 export class MemStorage implements IStorage {
   private orders: Map<string, Order>;
   private trips: Map<string, Trip>;
+  private customers: Map<string, Customer>;
   private lastSync: SheetsSync | undefined;
   private systemSettings: SystemSettings;
 
   constructor() {
     this.orders = new Map();
     this.trips = new Map();
+    this.customers = new Map();
     
     // Initialize with default system settings
     this.systemSettings = {
@@ -45,8 +53,6 @@ export class MemStorage implements IStorage {
       companyAddress: "台北市信義區信義路五段7號",
       licenseNumber: "交觀甲 12345 號",
       insuranceNumber: "品保北 54321 號",
-      cancellationPolicy: "出發前7天內取消收取50%手續費，出發前3天內取消收取100%手續費",
-      importantNotes: "請攜帶有效護照及簽證，建議提前2小時抵達機場",
       companyLogo: null,
       updatedAt: new Date(),
     };
@@ -182,6 +188,36 @@ export class MemStorage implements IStorage {
 
   async deleteTrip(id: string): Promise<boolean> {
     return this.trips.delete(id);
+  }
+
+  // Customer methods
+  async createCustomer(customer: InsertCustomer): Promise<Customer> {
+    const id = Math.random().toString(36).substr(2, 9);
+    const newCustomer: Customer = { 
+      ...customer, 
+      id, 
+      createdAt: new Date(),
+      updatedAt: new Date()
+    };
+    this.customers.set(id, newCustomer);
+    return newCustomer;
+  }
+
+  async getAllCustomers(): Promise<Customer[]> {
+    return Array.from(this.customers.values());
+  }
+
+  async getCustomerByEmail(email: string): Promise<Customer | undefined> {
+    return Array.from(this.customers.values()).find(customer => customer.email === email);
+  }
+
+  async updateCustomer(id: string, data: Partial<Customer>): Promise<Customer | undefined> {
+    const existing = this.customers.get(id);
+    if (!existing) return undefined;
+    
+    const updated = { ...existing, ...data, updatedAt: new Date() };
+    this.customers.set(id, updated);
+    return updated;
   }
 
   // Sheets sync

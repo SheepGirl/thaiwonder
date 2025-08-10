@@ -1,0 +1,279 @@
+import { useState } from "react";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Textarea } from "@/components/ui/textarea";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Download, FileText, Table } from "lucide-react";
+import { useToast } from "@/hooks/use-toast";
+import Navigation from "@/components/navigation";
+
+export default function SheetToolPage() {
+  const [sheetData, setSheetData] = useState("");
+  const [sheetUrl, setSheetUrl] = useState("");
+  const [tableData, setTableData] = useState<string[][]>([]);
+  const [isProcessing, setIsProcessing] = useState(false);
+  const { toast } = useToast();
+
+  const parseSheetData = () => {
+    if (!sheetData.trim()) {
+      toast({
+        title: "錯誤",
+        description: "請輸入試算表資料",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    try {
+      // 解析貼上的表格資料
+      const rows = sheetData.trim().split('\n').map(row => 
+        row.split('\t').map(cell => cell.trim())
+      );
+      setTableData(rows);
+      
+      toast({
+        title: "成功",
+        description: "試算表資料已解析完成",
+      });
+    } catch (error) {
+      toast({
+        title: "錯誤",
+        description: "無法解析試算表資料",
+        variant: "destructive",
+      });
+    }
+  };
+
+  const exportToJPG = async () => {
+    if (tableData.length === 0) {
+      toast({
+        title: "錯誤",
+        description: "請先解析試算表資料",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    setIsProcessing(true);
+    try {
+      const response = await fetch('/api/export/sheet/jpg', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ tableData }),
+      });
+
+      if (!response.ok) {
+        throw new Error('Export failed');
+      }
+
+      const blob = await response.blob();
+      const url = window.URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.style.display = 'none';
+      a.href = url;
+      a.download = `sheet-export-${Date.now()}.jpg`;
+      document.body.appendChild(a);
+      a.click();
+      window.URL.revokeObjectURL(url);
+      document.body.removeChild(a);
+
+      toast({
+        title: "成功",
+        description: "JPG 檔案已下載",
+      });
+    } catch (error) {
+      toast({
+        title: "錯誤",
+        description: "JPG 導出失敗",
+        variant: "destructive",
+      });
+    } finally {
+      setIsProcessing(false);
+    }
+  };
+
+  const exportToExcel = async () => {
+    if (tableData.length === 0) {
+      toast({
+        title: "錯誤",
+        description: "請先解析試算表資料",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    try {
+      const xlsx = await import('xlsx');
+      const workbook = xlsx.utils.book_new();
+      const worksheet = xlsx.utils.aoa_to_sheet(tableData);
+      xlsx.utils.book_append_sheet(workbook, worksheet, '試算表資料');
+      xlsx.writeFile(workbook, `sheet-data-${Date.now()}.xlsx`);
+      
+      toast({
+        title: "成功",
+        description: "Excel 檔案已下載",
+      });
+    } catch (error) {
+      toast({
+        title: "錯誤",
+        description: "Excel 導出失敗",
+        variant: "destructive",
+      });
+    }
+  };
+
+  return (
+    <div className="min-h-screen bg-gray-50">
+      <Navigation />
+      <div className="container mx-auto px-4 py-8">
+        <div className="max-w-6xl mx-auto">
+          <div className="mb-6">
+            <h1 className="text-2xl font-bold text-gray-900">試算表工具</h1>
+            <p className="text-gray-600">輸入 Google 試算表資料並導出為 JPG 或 Excel</p>
+          </div>
+
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            {/* 輸入區域 */}
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <Table className="h-5 w-5" />
+                  資料輸入
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <div>
+                  <Label htmlFor="sheetUrl">Google 試算表連結 (選填)</Label>
+                  <Input
+                    id="sheetUrl"
+                    placeholder="https://docs.google.com/spreadsheets/..."
+                    value={sheetUrl}
+                    onChange={(e) => setSheetUrl(e.target.value)}
+                  />
+                  <p className="text-sm text-gray-500 mt-1">
+                    可貼上 Google 試算表連結作為參考
+                  </p>
+                </div>
+
+                <div>
+                  <Label htmlFor="sheetData">試算表資料</Label>
+                  <Textarea
+                    id="sheetData"
+                    placeholder="請從 Google 試算表複製資料後貼上..."
+                    value={sheetData}
+                    onChange={(e) => setSheetData(e.target.value)}
+                    rows={12}
+                    className="font-mono text-sm"
+                  />
+                  <p className="text-sm text-gray-500 mt-1">
+                    在 Google 試算表中選取資料後複製 (Ctrl+C)，然後貼上到此處
+                  </p>
+                </div>
+
+                <div className="flex gap-2">
+                  <Button onClick={parseSheetData} className="flex-1">
+                    解析資料
+                  </Button>
+                </div>
+              </CardContent>
+            </Card>
+
+            {/* 預覽和導出 */}
+            <Card>
+              <CardHeader>
+                <CardTitle>資料預覽與導出</CardTitle>
+              </CardHeader>
+              <CardContent>
+                {tableData.length > 0 ? (
+                  <div className="space-y-4">
+                    <div className="border rounded-lg overflow-hidden">
+                      <div className="max-h-64 overflow-auto">
+                        <table className="w-full text-sm">
+                          <tbody>
+                            {tableData.map((row, rowIndex) => (
+                              <tr key={rowIndex} className={rowIndex === 0 ? "bg-gray-50" : ""}>
+                                {row.map((cell, cellIndex) => (
+                                  <td
+                                    key={cellIndex}
+                                    className="border-r border-b px-2 py-1 text-xs"
+                                  >
+                                    {cell}
+                                  </td>
+                                ))}
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      </div>
+                    </div>
+
+                    <div className="text-sm text-gray-600">
+                      共 {tableData.length} 行，{tableData[0]?.length || 0} 欄
+                    </div>
+
+                    <div className="flex gap-2">
+                      <Button
+                        onClick={exportToJPG}
+                        disabled={isProcessing}
+                        className="flex-1"
+                      >
+                        <Download className="h-4 w-4 mr-2" />
+                        {isProcessing ? "處理中..." : "導出 JPG"}
+                      </Button>
+                      <Button
+                        onClick={exportToExcel}
+                        variant="outline"
+                        className="flex-1"
+                      >
+                        <FileText className="h-4 w-4 mr-2" />
+                        導出 Excel
+                      </Button>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="text-center py-8 text-gray-500">
+                    <Table className="h-12 w-12 mx-auto mb-4 text-gray-300" />
+                    <p>請先輸入並解析試算表資料</p>
+                    <p className="text-sm mt-2">
+                      從 Google 試算表複製資料後貼上左側輸入框
+                    </p>
+                  </div>
+                )}
+              </CardContent>
+            </Card>
+          </div>
+
+          {/* 使用說明 */}
+          <Card className="mt-6">
+            <CardHeader>
+              <CardTitle>使用說明</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
+                <div>
+                  <h4 className="font-semibold mb-2">步驟 1: 複製資料</h4>
+                  <ul className="space-y-1 text-gray-600">
+                    <li>• 開啟 Google 試算表</li>
+                    <li>• 選取要導出的資料範圍</li>
+                    <li>• 按 Ctrl+C 複製資料</li>
+                  </ul>
+                </div>
+                <div>
+                  <h4 className="font-semibold mb-2">步驟 2: 貼上並導出</h4>
+                  <ul className="space-y-1 text-gray-600">
+                    <li>• 將資料貼上到左側輸入框</li>
+                    <li>• 點擊「解析資料」按鈕</li>
+                    <li>• 選擇 JPG 或 Excel 格式導出</li>
+                  </ul>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+        </div>
+      </div>
+    </div>
+  );
+}

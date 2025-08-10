@@ -11,6 +11,7 @@ import Analytics from "@/pages/analytics";
 import Settings from "@/pages/settings";
 import Trips from "@/pages/trips";
 import OrderDetails from "@/pages/order-details";
+import SheetTool from "@/pages/sheet-tool";
 
 function Router() {
   return (
@@ -21,6 +22,7 @@ function Router() {
       <Route path="/customers" component={Customers} />
       <Route path="/analytics" component={Analytics} />
       <Route path="/trips" component={Trips} />
+      <Route path="/sheet-tool" component={SheetTool} />
       <Route path="/settings" component={Settings} />
       <Route component={NotFound} />
     </Switch>

@@ -116,10 +116,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const trip = await storage.createTrip(validatedData);
       res.json(trip);
     } catch (error) {
+      console.error("Trip creation error:", error);
       if (error instanceof z.ZodError) {
         res.status(400).json({ message: "Invalid data", errors: error.errors });
       } else {
-        res.status(500).json({ message: "Internal server error" });
+        res.status(500).json({ message: "Internal server error", error: error instanceof Error ? error.message : "Unknown error" });
       }
     }
   });
@@ -341,6 +342,100 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error('Excel export error:', error);
       res.status(500).json({ message: "導出失敗" });
+    }
+  });
+
+  // Customers endpoints
+  app.get("/api/customers", async (req, res) => {
+    try {
+      const customers = await storage.getAllCustomers();
+      res.json(customers);
+    } catch (error) {
+      res.status(500).json({ message: "Internal server error" });
+    }
+  });
+
+  app.post("/api/customers", async (req, res) => {
+    try {
+      const validatedData = insertCustomerSchema.parse(req.body);
+      
+      // Check if customer already exists by email
+      const existingCustomer = await storage.getCustomerByEmail(validatedData.email);
+      if (existingCustomer) {
+        // Update existing customer
+        const updatedCustomer = await storage.updateCustomer(existingCustomer.id, validatedData);
+        res.json(updatedCustomer);
+      } else {
+        // Create new customer
+        const customer = await storage.createCustomer(validatedData);
+        res.json(customer);
+      }
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        res.status(400).json({ message: "Invalid data", errors: error.errors });
+      } else {
+        res.status(500).json({ message: "Internal server error" });
+      }
+    }
+  });
+
+  // Sheet tool export route
+  app.post("/api/export/sheet/jpg", async (req, res) => {
+    try {
+      const { tableData } = req.body;
+      
+      if (!tableData || !Array.isArray(tableData)) {
+        res.status(400).json({ message: "Invalid table data" });
+        return;
+      }
+
+      // Generate HTML for the table
+      const html = `
+        <!DOCTYPE html>
+        <html>
+        <head>
+          <meta charset="utf-8">
+          <style>
+            body { font-family: 'Microsoft JhengHei', Arial, sans-serif; margin: 20px; }
+            table { border-collapse: collapse; width: 100%; }
+            td, th { border: 1px solid #ddd; padding: 8px; text-align: left; }
+            th { background-color: #f2f2f2; font-weight: bold; }
+            tr:nth-child(even) { background-color: #f9f9f9; }
+          </style>
+        </head>
+        <body>
+          <table>
+            ${tableData.map((row, index) => `
+              <tr>
+                ${row.map(cell => `<${index === 0 ? 'th' : 'td'}>${cell || ''}</${index === 0 ? 'th' : 'td'}>`).join('')}
+              </tr>
+            `).join('')}
+          </table>
+        </body>
+        </html>
+      `;
+
+      const browser = await puppeteer.launch({ 
+        headless: true,
+        args: ['--no-sandbox', '--disable-setuid-sandbox']
+      });
+      const page = await browser.newPage();
+      await page.setContent(html);
+      
+      const screenshot = await page.screenshot({ 
+        type: 'jpeg', 
+        quality: 90,
+        fullPage: true 
+      });
+      
+      await browser.close();
+      
+      res.setHeader('Content-Type', 'image/jpeg');
+      res.setHeader('Content-Disposition', 'attachment; filename=sheet-export.jpg');
+      res.send(screenshot);
+    } catch (error) {
+      console.error('Sheet JPG export error:', error);
+      res.status(500).json({ message: "JPG 導出失敗" });
     }
   });
 

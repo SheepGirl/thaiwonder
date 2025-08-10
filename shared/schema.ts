@@ -37,6 +37,16 @@ export const trips = pgTable("trips", {
   description: text("description"),
 });
 
+// Customers table - using email as unique identifier
+export const customers = pgTable("customers", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  email: text("email").notNull().unique(),
+  name: text("name").notNull(),
+  phone: text("phone").notNull(),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
 // Google Sheets sync log
 export const sheetsSync = pgTable("sheets_sync", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
@@ -54,8 +64,6 @@ export const systemSettings = pgTable("system_settings", {
   companyAddress: text("company_address").notNull().default("台北市信義區信義路五段7號"),
   licenseNumber: text("license_number").notNull().default("交觀甲 12345 號"),
   insuranceNumber: text("insurance_number").notNull().default("品保北 54321 號"),
-  cancellationPolicy: text("cancellation_policy").notNull().default("出發前7天內取消收取50%手續費，出發前3天內取消收取100%手續費"),
-  importantNotes: text("important_notes").notNull().default("請攜帶有效護照及簽證，建議提前2小時抵達機場"),
   companyLogo: text("company_logo"),
   updatedAt: timestamp("updated_at").defaultNow(),
 });
@@ -66,13 +74,16 @@ export const insertOrderSchema = createInsertSchema(orders).omit({
   profitMargin: true,
   createdAt: true,
   updatedAt: true,
-}).extend({
-  cancellationPolicy: z.string().optional(),
-  importantNotes: z.string().optional(),
 });
 
 export const insertTripSchema = createInsertSchema(trips).omit({
   id: true,
+});
+
+export const insertCustomerSchema = createInsertSchema(customers).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
 });
 
 export const insertSystemSettingsSchema = createInsertSchema(systemSettings).omit({
@@ -87,6 +98,8 @@ export type Order = typeof orders.$inferSelect;
 export type Trip = typeof trips.$inferSelect;
 export type InsertTrip = z.infer<typeof insertTripSchema>;
 export type TripData = InsertTrip;
+export type Customer = typeof customers.$inferSelect;
+export type InsertCustomer = z.infer<typeof insertCustomerSchema>;
 export type SheetsSync = typeof sheetsSync.$inferSelect;
 export type SystemSettings = typeof systemSettings.$inferSelect;
 export type InsertSystemSettings = z.infer<typeof insertSystemSettingsSchema>;
