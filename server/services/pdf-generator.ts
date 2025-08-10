@@ -58,6 +58,12 @@ class PDFGenerator {
                 margin-bottom: 30px;
             }
             
+            .company-logo {
+                max-height: 60px;
+                max-width: 150px;
+                object-fit: contain;
+            }
+            
             .company-info h1 {
                 font-size: 28px;
                 color: #1976D2;

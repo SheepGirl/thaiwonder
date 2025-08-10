@@ -59,6 +59,20 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  app.patch("/api/orders/:id", async (req, res) => {
+    try {
+      const updates = req.body;
+      const order = await storage.updateOrder(req.params.id, updates);
+      if (!order) {
+        res.status(404).json({ message: "Order not found" });
+        return;
+      }
+      res.json(order);
+    } catch (error) {
+      res.status(500).json({ message: "Internal server error" });
+    }
+  });
+
   app.delete("/api/orders/:id", async (req, res) => {
     try {
       const deleted = await storage.deleteOrder(req.params.id);

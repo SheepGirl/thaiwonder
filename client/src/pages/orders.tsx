@@ -1,0 +1,453 @@
+import { useState } from "react";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { Search, Edit, Eye, Trash2, FileText, Image, Calculator, CheckSquare, Square, Plus, Filter } from "lucide-react";
+import { apiRequest } from "@/lib/queryClient";
+import { useToast } from "@/hooks/use-toast";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import Navigation from "@/components/navigation";
+
+export default function OrdersPage() {
+  const { toast } = useToast();
+  const queryClient = useQueryClient();
+  const [searchTerm, setSearchTerm] = useState("");
+  const [statusFilter, setStatusFilter] = useState("all");
+  const [regionFilter, setRegionFilter] = useState("all");
+  const [sourceFilter, setSourceFilter] = useState("all");
+  const [selectedOrders, setSelectedOrders] = useState<Set<string>>(new Set());
+  const [editingOrder, setEditingOrder] = useState<any>(null);
+  const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
+
+  const { data: orders = [], isLoading } = useQuery<any[]>({
+    queryKey: ["/api/orders"],
+  });
+
+  const deleteOrderMutation = useMutation({
+    mutationFn: async (orderId: string) => {
+      const response = await apiRequest(`/api/orders/${orderId}`, "DELETE");
+      return response;
+    },
+    onSuccess: () => {
+      toast({
+        title: "刪除成功",
+        description: "訂單已成功刪除",
+      });
+      queryClient.invalidateQueries({ queryKey: ["/api/orders"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/stats"] });
+    },
+    onError: () => {
+      toast({
+        title: "刪除失敗",
+        description: "無法刪除訂單，請稍後再試",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const updateOrderMutation = useMutation({
+    mutationFn: async ({ orderId, data }: { orderId: string; data: any }) => {
+      const response = await apiRequest(`/api/orders/${orderId}`, "PATCH", data);
+      return response;
+    },
+    onSuccess: () => {
+      toast({
+        title: "更新成功",
+        description: "訂單已成功更新",
+      });
+      queryClient.invalidateQueries({ queryKey: ["/api/orders"] });
+      setIsEditDialogOpen(false);
+      setEditingOrder(null);
+    },
+    onError: () => {
+      toast({
+        title: "更新失敗",
+        description: "無法更新訂單，請稍後再試",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const handleExport = async (orderId: string, format: 'pdf' | 'jpg' | 'quote') => {
+    try {
+      const response = await fetch(`/api/export/${orderId}/${format}`, {
+        method: 'POST',
+      });
+      
+      if (!response.ok) {
+        throw new Error('Export failed');
+      }
+      
+      const blob = await response.blob();
+      const url = window.URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.style.display = 'none';
+      a.href = url;
+      
+      const fileExtension = format === 'pdf' ? 'pdf' : format === 'jpg' ? 'jpg' : 'pdf';
+      const fileName = format === 'quote' ? `quote-${orderId}.${fileExtension}` : `confirmation-${orderId}.${fileExtension}`;
+      a.download = fileName;
+      
+      document.body.appendChild(a);
+      a.click();
+      window.URL.revokeObjectURL(url);
+      document.body.removeChild(a);
+      
+      toast({
+        title: "成功",
+        description: `${format === 'quote' ? '報價單' : '確認單'}下載完成`,
+      });
+    } catch (error) {
+      toast({
+        title: "錯誤",
+        description: `${format === 'quote' ? '報價單' : '確認單'}下載失敗`,
+        variant: "destructive",
+      });
+    }
+  };
+
+  const getStatusBadge = (status: string) => {
+    const statusMap = {
+      pending: { label: "待確認", className: "bg-yellow-100 text-yellow-800" },
+      confirmed: { label: "已確認", className: "bg-green-100 text-green-800" },
+      completed: { label: "已完成", className: "bg-blue-100 text-blue-800" },
+      cancelled: { label: "已取消", className: "bg-red-100 text-red-800" }
+    };
+    
+    const statusInfo = statusMap[status as keyof typeof statusMap] || statusMap.pending;
+    return (
+      <Badge className={statusInfo.className}>
+        {statusInfo.label}
+      </Badge>
+    );
+  };
+
+  const formatCurrency = (amount: string | number) => {
+    return new Intl.NumberFormat('zh-TW', {
+      style: 'currency',
+      currency: 'TWD',
+      minimumFractionDigits: 0
+    }).format(parseFloat(amount.toString()));
+  };
+
+  const formatDate = (dateStr: string) => {
+    return new Date(dateStr).toLocaleDateString('zh-TW');
+  };
+
+  const handleDeleteOrder = (orderId: string) => {
+    if (window.confirm("確定要刪除這個訂單嗎？此操作無法復原。")) {
+      deleteOrderMutation.mutate(orderId);
+    }
+  };
+
+  const handleSelectOrder = (orderId: string) => {
+    const newSelected = new Set(selectedOrders);
+    if (newSelected.has(orderId)) {
+      newSelected.delete(orderId);
+    } else {
+      newSelected.add(orderId);
+    }
+    setSelectedOrders(newSelected);
+  };
+
+  const handleSelectAll = () => {
+    if (selectedOrders.size === filteredOrders.length) {
+      setSelectedOrders(new Set());
+    } else {
+      setSelectedOrders(new Set(filteredOrders.map(order => order.id)));
+    }
+  };
+
+  const handleEditOrder = (order: any) => {
+    setEditingOrder(order);
+    setIsEditDialogOpen(true);
+  };
+
+  const handleUpdateStatus = (newStatus: string) => {
+    if (editingOrder) {
+      updateOrderMutation.mutate({
+        orderId: editingOrder.id,
+        data: { ...editingOrder, status: newStatus }
+      });
+    }
+  };
+
+  const filteredOrders = orders.filter((order: any) => {
+    const matchesSearch = 
+      order.id.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      order.customerName.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      order.tripName.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      (order.createdBy && order.createdBy.toLowerCase().includes(searchTerm.toLowerCase()));
+    
+    const matchesStatus = statusFilter === "all" || order.status === statusFilter;
+    const matchesRegion = regionFilter === "all" || order.region === regionFilter;
+    const matchesSource = sourceFilter === "all" || order.source === sourceFilter;
+    
+    return matchesSearch && matchesStatus && matchesRegion && matchesSource;
+  });
+
+  const uniqueRegions = [...new Set(orders.map((order: any) => order.region).filter(Boolean))];
+  const uniqueSources = [...new Set(orders.map((order: any) => order.source).filter(Boolean))];
+
+  if (isLoading) {
+    return (
+      <div className="min-h-screen bg-gray-50">
+        <Navigation />
+        <div className="container mx-auto px-4 py-8">
+          <div className="text-center">載入中...</div>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="min-h-screen bg-gray-50">
+      <Navigation />
+      <div className="container mx-auto px-4 py-8">
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-2xl font-bold text-gray-900">訂單總表</CardTitle>
+          </CardHeader>
+          <CardContent>
+            {/* 搜尋和篩選器 */}
+            <div className="flex flex-wrap gap-4 mb-6">
+              <div className="relative flex-1 min-w-[200px]">
+                <Search className="absolute left-3 top-3 h-4 w-4 text-gray-400" />
+                <Input
+                  placeholder="搜尋訂單編號、客戶姓名、行程名稱或建立者..."
+                  value={searchTerm}
+                  onChange={(e) => setSearchTerm(e.target.value)}
+                  className="pl-10"
+                />
+              </div>
+              
+              <Select value={statusFilter} onValueChange={setStatusFilter}>
+                <SelectTrigger className="w-[150px]">
+                  <SelectValue placeholder="訂單狀態" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">全部狀態</SelectItem>
+                  <SelectItem value="pending">待確認</SelectItem>
+                  <SelectItem value="confirmed">已確認</SelectItem>
+                  <SelectItem value="completed">已完成</SelectItem>
+                  <SelectItem value="cancelled">已取消</SelectItem>
+                </SelectContent>
+              </Select>
+
+              <Select value={regionFilter} onValueChange={setRegionFilter}>
+                <SelectTrigger className="w-[150px]">
+                  <SelectValue placeholder="地區" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">全部地區</SelectItem>
+                  {uniqueRegions.map((region) => (
+                    <SelectItem key={region} value={region}>{region}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+
+              <Select value={sourceFilter} onValueChange={setSourceFilter}>
+                <SelectTrigger className="w-[150px]">
+                  <SelectValue placeholder="訂單來源" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">全部來源</SelectItem>
+                  {uniqueSources.map((source) => (
+                    <SelectItem key={source} value={source}>{source}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+
+            {/* 批量操作 */}
+            {selectedOrders.size > 0 && (
+              <div className="mb-4 p-3 bg-blue-50 rounded-lg">
+                <div className="flex items-center justify-between">
+                  <span className="text-sm text-blue-700">
+                    已選擇 {selectedOrders.size} 個訂單
+                  </span>
+                  <div className="flex gap-2">
+                    <Button size="sm" variant="outline">
+                      批量下載
+                    </Button>
+                    <Button size="sm" variant="outline">
+                      批量更新狀態
+                    </Button>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* 訂單表格 */}
+            <div className="overflow-x-auto">
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead className="w-12">
+                      <Checkbox
+                        checked={selectedOrders.size === filteredOrders.length && filteredOrders.length > 0}
+                        onCheckedChange={handleSelectAll}
+                      />
+                    </TableHead>
+                    <TableHead>訂單編號</TableHead>
+                    <TableHead>客戶姓名</TableHead>
+                    <TableHead>行程名稱</TableHead>
+                    <TableHead>出發日期</TableHead>
+                    <TableHead>人數</TableHead>
+                    <TableHead>售價</TableHead>
+                    <TableHead>狀態</TableHead>
+                    <TableHead>地區</TableHead>
+                    <TableHead>來源</TableHead>
+                    <TableHead>建立者</TableHead>
+                    <TableHead>建立日期</TableHead>
+                    <TableHead className="text-center">操作</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {filteredOrders.map((order: any) => (
+                    <TableRow key={order.id} className="hover:bg-gray-50">
+                      <TableCell>
+                        <Checkbox
+                          checked={selectedOrders.has(order.id)}
+                          onCheckedChange={() => handleSelectOrder(order.id)}
+                        />
+                      </TableCell>
+                      <TableCell className="font-medium">
+                        <button
+                          onClick={() => window.open(`/orders/${order.id}`, '_blank')}
+                          className="text-blue-600 hover:text-blue-800 hover:underline"
+                        >
+                          {order.id}
+                        </button>
+                      </TableCell>
+                      <TableCell>{order.customerName}</TableCell>
+                      <TableCell>{order.tripName}</TableCell>
+                      <TableCell>{formatDate(order.startDate)}</TableCell>
+                      <TableCell>{order.passengerCount}</TableCell>
+                      <TableCell>{formatCurrency(order.sellingPrice)}</TableCell>
+                      <TableCell>{getStatusBadge(order.status)}</TableCell>
+                      <TableCell>{order.region || '-'}</TableCell>
+                      <TableCell>{order.source}</TableCell>
+                      <TableCell>{order.createdBy}</TableCell>
+                      <TableCell>{formatDate(order.createdAt)}</TableCell>
+                      <TableCell>
+                        <div className="flex items-center justify-center space-x-1">
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => handleEditOrder(order)}
+                            className="h-8 w-8 p-0"
+                          >
+                            <Edit className="h-4 w-4" />
+                          </Button>
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => handleExport(order.id, 'pdf')}
+                            className="h-8 w-8 p-0"
+                          >
+                            <FileText className="h-4 w-4" />
+                          </Button>
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => handleExport(order.id, 'jpg')}
+                            className="h-8 w-8 p-0"
+                          >
+                            <Image className="h-4 w-4" />
+                          </Button>
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => handleExport(order.id, 'quote')}
+                            className="h-8 w-8 p-0"
+                          >
+                            <Calculator className="h-4 w-4" />
+                          </Button>
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => handleDeleteOrder(order.id)}
+                            className="h-8 w-8 p-0 text-red-600 hover:text-red-800"
+                          >
+                            <Trash2 className="h-4 w-4" />
+                          </Button>
+                        </div>
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </div>
+
+            {filteredOrders.length === 0 && (
+              <div className="text-center py-8 text-gray-500">
+                沒有找到符合條件的訂單
+              </div>
+            )}
+          </CardContent>
+        </Card>
+
+        {/* 編輯訂單對話框 */}
+        <Dialog open={isEditDialogOpen} onOpenChange={setIsEditDialogOpen}>
+          <DialogContent className="max-w-md">
+            <DialogHeader>
+              <DialogTitle>編輯訂單</DialogTitle>
+            </DialogHeader>
+            {editingOrder && (
+              <div className="space-y-4">
+                <div>
+                  <Label>訂單編號</Label>
+                  <Input value={editingOrder.id} disabled />
+                </div>
+                <div>
+                  <Label>訂單狀態</Label>
+                  <Select value={editingOrder.status} onValueChange={handleUpdateStatus}>
+                    <SelectTrigger>
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="pending">待確認</SelectItem>
+                      <SelectItem value="confirmed">已確認</SelectItem>
+                      <SelectItem value="completed">已完成</SelectItem>
+                      <SelectItem value="cancelled">已取消</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div>
+                  <Label>內部備註</Label>
+                  <Textarea
+                    value={editingOrder.internalNotes || ''}
+                    onChange={(e) => setEditingOrder({...editingOrder, internalNotes: e.target.value})}
+                    placeholder="內部備註..."
+                  />
+                </div>
+                <div className="flex gap-2">
+                  <Button
+                    onClick={() => updateOrderMutation.mutate({
+                      orderId: editingOrder.id,
+                      data: editingOrder
+                    })}
+                    disabled={updateOrderMutation.isPending}
+                  >
+                    {updateOrderMutation.isPending ? '更新中...' : '保存'}
+                  </Button>
+                  <Button variant="outline" onClick={() => setIsEditDialogOpen(false)}>
+                    取消
+                  </Button>
+                </div>
+              </div>
+            )}
+          </DialogContent>
+        </Dialog>
+      </div>
+    </div>
+  );
+}

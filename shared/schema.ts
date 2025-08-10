@@ -19,6 +19,9 @@ export const orders = pgTable("orders", {
   profit: decimal("profit", { precision: 10, scale: 2 }).notNull(),
   profitMargin: decimal("profit_margin", { precision: 5, scale: 2 }).notNull(),
   status: text("status").notNull().default("pending"),
+  source: text("source").notNull().default("網站"),
+  createdBy: text("created_by").notNull().default("系統"),
+  region: text("region"),
   customerNotes: text("customer_notes").default(""),
   internalNotes: text("internal_notes").default(""),
   createdAt: timestamp("created_at").defaultNow(),
@@ -34,6 +37,7 @@ export const trips = pgTable("trips", {
   basePrice: decimal("base_price", { precision: 10, scale: 2 }).notNull(),
   duration: integer("duration").notNull(),
   destination: text("destination").notNull(),
+  region: text("region").notNull(),
 });
 
 // Google Sheets sync log
@@ -55,6 +59,7 @@ export const systemSettings = pgTable("system_settings", {
   insuranceNumber: text("insurance_number").notNull().default("品保北 54321 號"),
   cancellationPolicy: text("cancellation_policy").notNull().default("出發前7天內取消收取50%手續費，出發前3天內取消收取100%手續費"),
   importantNotes: text("important_notes").notNull().default("請攜帶有效護照及簽證，建議提前2小時抵達機場"),
+  companyLogo: text("company_logo"),
   updatedAt: timestamp("updated_at").defaultNow(),
 });
 
@@ -73,6 +78,8 @@ export const insertTripSchema = createInsertSchema(trips).omit({
 export const insertSystemSettingsSchema = createInsertSchema(systemSettings).omit({
   id: true,
   updatedAt: true,
+}).extend({
+  companyLogo: z.string().optional(),
 });
 
 export type InsertOrder = z.infer<typeof insertOrderSchema>;

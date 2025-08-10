@@ -44,6 +44,7 @@ export class MemStorage implements IStorage {
       insuranceNumber: "品保北 54321 號",
       cancellationPolicy: "出發前7天內取消收取50%手續費，出發前3天內取消收取100%手續費",
       importantNotes: "請攜帶有效護照及簽證，建議提前2小時抵達機場",
+      companyLogo: null,
       updatedAt: new Date(),
     };
     
@@ -60,7 +61,8 @@ export class MemStorage implements IStorage {
         baseCost: "35000.00",
         basePrice: "42000.00",
         duration: 4,
-        destination: "韓國首爾"
+        destination: "韓國首爾",
+        region: "東北亞"
       },
       {
         id: "2",
@@ -69,7 +71,8 @@ export class MemStorage implements IStorage {
         baseCost: "45000.00",
         basePrice: "55000.00",
         duration: 5,
-        destination: "日本關西"
+        destination: "日本關西",
+        region: "東北亞"
       },
       {
         id: "3",
@@ -78,7 +81,8 @@ export class MemStorage implements IStorage {
         baseCost: "32000.00",
         basePrice: "38000.00",
         duration: 6,
-        destination: "泰國曼谷"
+        destination: "泰國曼谷",
+        region: "東南亞"
       }
     ];
 

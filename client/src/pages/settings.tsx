@@ -35,6 +35,7 @@ export default function Settings() {
       insuranceNumber: "",
       cancellationPolicy: "",
       importantNotes: "",
+      companyLogo: "",
     },
   });
 
@@ -50,6 +51,7 @@ export default function Settings() {
         insuranceNumber: settings.insuranceNumber || "",
         cancellationPolicy: settings.cancellationPolicy || "",
         importantNotes: settings.importantNotes || "",
+        companyLogo: settings.companyLogo || "",
       });
     }
   }, [settings, form]);
@@ -110,6 +112,32 @@ export default function Settings() {
               </CardHeader>
               <CardContent className="space-y-4">
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div className="md:col-span-2">
+                    <FormLabel>公司 Logo</FormLabel>
+                    <Input
+                      type="file"
+                      accept="image/*"
+                      onChange={(e) => {
+                        const file = e.target.files?.[0];
+                        if (file) {
+                          const reader = new FileReader();
+                          reader.onload = () => {
+                            form.setValue('companyLogo', reader.result as string);
+                          };
+                          reader.readAsDataURL(file);
+                        }
+                      }}
+                    />
+                    {form.watch('companyLogo') && (
+                      <div className="mt-2">
+                        <img 
+                          src={form.watch('companyLogo')} 
+                          alt="公司 Logo" 
+                          className="max-w-xs max-h-24 object-contain border rounded"
+                        />
+                      </div>
+                    )}
+                  </div>
                   <FormField
                     control={form.control}
                     name="companyName"

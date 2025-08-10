@@ -1,16 +1,28 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer, PieChart, Pie, Cell, LineChart, Line } from "recharts";
-import { TrendingUp, DollarSign, Users, Package } from "lucide-react";
+import { TrendingUp, DollarSign, Users, Package, Filter } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import Navigation from "@/components/navigation";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
 export default function Analytics() {
   const [selectedPeriod, setSelectedPeriod] = useState("last30days");
+  const [regionFilter, setRegionFilter] = useState("all");
+  const [tripFilter, setTripFilter] = useState("all");
+  const [sourceFilter, setSourceFilter] = useState("all");
+  const [startDate, setStartDate] = useState("");
+  const [endDate, setEndDate] = useState("");
 
   const { data: orders = [] } = useQuery<any[]>({
     queryKey: ["/api/orders"],
+  });
+
+  const { data: trips = [] } = useQuery<any[]>({
+    queryKey: ["/api/trips"],
   });
 
   const { data: stats } = useQuery<any>({
@@ -25,10 +37,45 @@ export default function Analytics() {
     }).format(amount);
   };
 
-  // Monthly revenue chart data
+  // 篩選訂單
+  const filteredOrders = orders.filter((order: any) => {
+    let include = true;
+    
+    // 日期篩選
+    if (startDate && endDate) {
+      const orderDate = new Date(order.createdAt);
+      const start = new Date(startDate);
+      const end = new Date(endDate);
+      include = include && orderDate >= start && orderDate <= end;
+    }
+    
+    // 地區篩選
+    if (regionFilter !== "all") {
+      include = include && order.region === regionFilter;
+    }
+    
+    // 行程篩選
+    if (tripFilter !== "all") {
+      include = include && order.tripName === tripFilter;
+    }
+    
+    // 來源篩選
+    if (sourceFilter !== "all") {
+      include = include && order.source === sourceFilter;
+    }
+    
+    return include;
+  });
+
+  // 獲取唯一值用於篩選選項
+  const uniqueRegions = [...new Set(orders.map((order: any) => order.region).filter(Boolean))];
+  const uniqueTrips = [...new Set(orders.map((order: any) => order.tripName).filter(Boolean))];
+  const uniqueSources = [...new Set(orders.map((order: any) => order.source).filter(Boolean))];
+
+  // 使用篩選後的數據計算統計
   const monthlyData = Array.from({ length: 12 }, (_, i) => {
     const month = i + 1;
-    const monthOrders = orders.filter((order: any) => {
+    const monthOrders = filteredOrders.filter((order: any) => {
       const orderDate = new Date(order.createdAt);
       return orderDate.getMonth() + 1 === month && orderDate.getFullYear() === new Date().getFullYear();
     });
@@ -42,7 +89,7 @@ export default function Analytics() {
   });
 
   // Trip popularity data
-  const tripData = orders.reduce((acc: any[], order: any) => {
+  const tripData = filteredOrders.reduce((acc: any[], order: any) => {
     const existing = acc.find(item => item.name === order.tripName);
     if (existing) {
       existing.value += 1;
@@ -98,6 +145,95 @@ export default function Analytics() {
           </Select>
         </div>
 
+        {/* 篩選器 */}
+        <Card className="mb-6">
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <Filter className="h-5 w-5" />
+              資料篩選
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-4">
+              <div>
+                <Label htmlFor="start-date">開始日期</Label>
+                <Input
+                  id="start-date"
+                  type="date"
+                  value={startDate}
+                  onChange={(e) => setStartDate(e.target.value)}
+                />
+              </div>
+              <div>
+                <Label htmlFor="end-date">結束日期</Label>
+                <Input
+                  id="end-date"
+                  type="date"
+                  value={endDate}
+                  onChange={(e) => setEndDate(e.target.value)}
+                />
+              </div>
+              <div>
+                <Label>地區</Label>
+                <Select value={regionFilter} onValueChange={setRegionFilter}>
+                  <SelectTrigger>
+                    <SelectValue placeholder="選擇地區" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">全部地區</SelectItem>
+                    {uniqueRegions.map((region) => (
+                      <SelectItem key={region} value={region}>{region}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+              <div>
+                <Label>行程</Label>
+                <Select value={tripFilter} onValueChange={setTripFilter}>
+                  <SelectTrigger>
+                    <SelectValue placeholder="選擇行程" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">全部行程</SelectItem>
+                    {uniqueTrips.map((trip) => (
+                      <SelectItem key={trip} value={trip}>{trip}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+              <div>
+                <Label>來源</Label>
+                <Select value={sourceFilter} onValueChange={setSourceFilter}>
+                  <SelectTrigger>
+                    <SelectValue placeholder="選擇來源" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">全部來源</SelectItem>
+                    {uniqueSources.map((source) => (
+                      <SelectItem key={source} value={source}>{source}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="flex items-end">
+                <Button 
+                  onClick={() => {
+                    setRegionFilter("all");
+                    setTripFilter("all");
+                    setSourceFilter("all");
+                    setStartDate("");
+                    setEndDate("");
+                  }}
+                  variant="outline"
+                  className="w-full"
+                >
+                  清除篩選
+                </Button>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+
         {/* Summary Cards */}
         <div className="grid grid-cols-1 md:grid-cols-4 gap-6 mb-8">
           <Card>
@@ -108,7 +244,7 @@ export default function Analytics() {
                 </div>
                 <div className="ml-4">
                   <p className="text-sm font-medium text-gray-600">總訂單數</p>
-                  <p className="text-2xl font-semibold text-gray-900">{orders.length}</p>
+                  <p className="text-2xl font-semibold text-gray-900">{filteredOrders.length}</p>
                 </div>
               </div>
             </CardContent>
@@ -123,7 +259,7 @@ export default function Analytics() {
                 <div className="ml-4">
                   <p className="text-sm font-medium text-gray-600">總營收</p>
                   <p className="text-2xl font-semibold text-gray-900">
-                    {formatCurrency(orders.reduce((sum, order) => sum + parseFloat(order.sellingPrice), 0))}
+                    {formatCurrency(filteredOrders.reduce((sum, order) => sum + parseFloat(order.sellingPrice), 0))}
                   </p>
                 </div>
               </div>
@@ -139,7 +275,7 @@ export default function Analytics() {
                 <div className="ml-4">
                   <p className="text-sm font-medium text-gray-600">總利潤</p>
                   <p className="text-2xl font-semibold text-gray-900">
-                    {formatCurrency(orders.reduce((sum, order) => sum + parseFloat(order.profit), 0))}
+                    {formatCurrency(filteredOrders.reduce((sum, order) => sum + parseFloat(order.profit), 0))}
                   </p>
                 </div>
               </div>
