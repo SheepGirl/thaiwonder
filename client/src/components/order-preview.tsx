@@ -164,13 +164,19 @@ export default function OrderPreview({ order }: OrderPreviewProps) {
 
   const getStatusBadge = (status: string) => {
     const statusMap = {
+      // 英文狀態
       pending: { label: "待確認", variant: "secondary" as const },
       confirmed: { label: "已確認", variant: "default" as const },
       completed: { label: "已完成", variant: "outline" as const },
-      cancelled: { label: "已取消", variant: "destructive" as const }
+      cancelled: { label: "已取消", variant: "destructive" as const },
+      // 中文狀態 (資料庫實際使用)
+      "待確認": { label: "待確認", variant: "secondary" as const },
+      "已匯款": { label: "已匯款", variant: "default" as const },
+      "已下單": { label: "已下單", variant: "outline" as const },
+      "已取消": { label: "已取消", variant: "destructive" as const }
     };
     
-    const statusInfo = statusMap[status as keyof typeof statusMap] || statusMap.pending;
+    const statusInfo = statusMap[status as keyof typeof statusMap] || statusMap["待確認"];
     return <Badge variant={statusInfo.variant}>{statusInfo.label}</Badge>;
   };
 
