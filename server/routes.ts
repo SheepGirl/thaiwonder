@@ -22,14 +22,19 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Generate HTML for the table with company logo
       const html = `
         <!DOCTYPE html>
-        <html>
+        <html lang="zh-TW">
         <head>
           <meta charset="utf-8">
+          <meta name="viewport" content="width=device-width, initial-scale=1.0">
           <style>
+            @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&display=swap');
+            
             body { 
-              font-family: 'Microsoft JhengHei', 'Noto Sans TC', Arial, sans-serif; 
+              font-family: 'Noto Sans TC', 'Microsoft JhengHei UI', 'Microsoft JhengHei', 'PingFang TC', 'Helvetica Neue', Arial, sans-serif; 
               margin: 20px; 
               background: white;
+              -webkit-font-smoothing: antialiased;
+              -moz-osx-font-smoothing: grayscale;
             }
             .header {
               display: flex;
@@ -124,13 +129,24 @@ export async function registerRoutes(app: Express): Promise<Server> {
           '--no-first-run',
           '--no-zygote',
           '--single-process',
-          '--disable-gpu'
+          '--disable-gpu',
+          '--font-render-hinting=none',
+          '--disable-font-subpixel-positioning'
         ],
         executablePath: '/nix/store/zi4f80l169xlmivz8vja8wlphq74qqk0-chromium-125.0.6422.141/bin/chromium-browser'
       });
       const page = await browser.newPage();
+      
+      // Set language and encoding
+      await page.setExtraHTTPHeaders({
+        'Accept-Language': 'zh-TW,zh;q=0.9,en;q=0.8'
+      });
+      
       await page.setContent(html, { waitUntil: 'networkidle0' });
       await page.setViewport({ width: 1200, height: 800 });
+      
+      // Wait for fonts to load
+      await page.waitForTimeout(500);
       
       const screenshot = await page.screenshot({ 
         type: 'jpeg', 
