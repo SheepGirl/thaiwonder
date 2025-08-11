@@ -38,7 +38,7 @@ export default function TripsPage() {
 
   const createTripMutation = useMutation({
     mutationFn: async (data: TripData) => {
-      const response = await apiRequest("POST", "/api/trips", data);
+      const response = await apiRequest("/api/trips", "POST", data);
       return response.json();
     },
     onSuccess: () => {
@@ -62,7 +62,7 @@ export default function TripsPage() {
 
   const updateTripMutation = useMutation({
     mutationFn: async (data: TripData & { id: string }) => {
-      const response = await apiRequest("PUT", `/api/trips/${data.id}`, data);
+      const response = await apiRequest(`/api/trips/${data.id}`, "PUT", data);
       return response.json();
     },
     onSuccess: () => {
@@ -87,7 +87,7 @@ export default function TripsPage() {
 
   const deleteTripMutation = useMutation({
     mutationFn: async (id: string) => {
-      const response = await apiRequest("DELETE", `/api/trips/${id}`);
+      const response = await apiRequest(`/api/trips/${id}`, "DELETE");
       return response;
     },
     onSuccess: () => {
