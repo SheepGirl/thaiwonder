@@ -9,6 +9,147 @@ import { pdfGenerator } from "./services/pdf-generator";
 
 export async function registerRoutes(app: Express): Promise<Server> {
   
+  // Sheet tool export route (place early to avoid conflicts)
+  app.post("/api/export/sheet/jpg", async (req, res) => {
+    try {
+      const { tableData } = req.body;
+      
+      if (!tableData || !Array.isArray(tableData)) {
+        res.status(400).json({ message: "Invalid table data" });
+        return;
+      }
+
+      // Generate HTML for the table with company logo
+      const html = `
+        <!DOCTYPE html>
+        <html>
+        <head>
+          <meta charset="utf-8">
+          <style>
+            body { 
+              font-family: 'Microsoft JhengHei', 'Noto Sans TC', Arial, sans-serif; 
+              margin: 20px; 
+              background: white;
+            }
+            .header {
+              display: flex;
+              align-items: center;
+              margin-bottom: 20px;
+              padding-bottom: 15px;
+              border-bottom: 2px solid #3b82f6;
+            }
+            .logo {
+              width: 48px;
+              height: 48px;
+              background: #3b82f6;
+              border-radius: 8px;
+              display: flex;
+              align-items: center;
+              justify-content: center;
+              color: white;
+              font-size: 24px;
+              margin-right: 16px;
+            }
+            .company-info h1 {
+              margin: 0;
+              font-size: 24px;
+              color: #1f2937;
+            }
+            .company-info p {
+              margin: 4px 0 0 0;
+              color: #6b7280;
+              font-size: 14px;
+            }
+            table { 
+              border-collapse: collapse; 
+              width: 100%; 
+              margin-top: 20px;
+              box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+            }
+            td, th { 
+              border: 1px solid #d1d5db; 
+              padding: 12px 8px; 
+              text-align: left; 
+              vertical-align: top;
+            }
+            th { 
+              background-color: #f3f4f6; 
+              font-weight: bold; 
+              color: #374151;
+            }
+            tr:nth-child(even) { 
+              background-color: #f9fafb; 
+            }
+            .footer {
+              margin-top: 20px;
+              text-align: center;
+              color: #9ca3af;
+              font-size: 12px;
+              border-top: 1px solid #e5e7eb;
+              padding-top: 10px;
+            }
+          </style>
+        </head>
+        <body>
+          <div class="header">
+            <div class="logo">✈</div>
+            <div class="company-info">
+              <h1>極致旅行社</h1>
+              <p>專業旅遊服務 | 客製化行程規劃</p>
+            </div>
+          </div>
+          
+          <table>
+            ${tableData.map((row: string[], index: number) => `
+              <tr>
+                ${row.map((cell: string) => `<${index === 0 ? 'th' : 'td'}>${cell || ''}</${index === 0 ? 'th' : 'td'}>`).join('')}
+              </tr>
+            `).join('')}
+          </table>
+          
+          <div class="footer">
+            導出時間：${new Date().toLocaleString('zh-TW')} | 極致旅行社 試算表工具
+          </div>
+        </body>
+        </html>
+      `;
+
+      const browser = await puppeteer.launch({ 
+        headless: true,
+        args: [
+          '--no-sandbox', 
+          '--disable-setuid-sandbox',
+          '--disable-dev-shm-usage',
+          '--disable-accelerated-2d-canvas',
+          '--no-first-run',
+          '--no-zygote',
+          '--single-process',
+          '--disable-gpu'
+        ],
+        executablePath: '/nix/store/zi4f80l169xlmivz8vja8wlphq74qqk0-chromium-125.0.6422.141/bin/chromium-browser'
+      });
+      const page = await browser.newPage();
+      await page.setContent(html, { waitUntil: 'networkidle0' });
+      await page.setViewport({ width: 1200, height: 800 });
+      
+      const screenshot = await page.screenshot({ 
+        type: 'jpeg', 
+        quality: 95,
+        fullPage: true,
+        optimizeForSpeed: false
+      });
+      
+      await browser.close();
+      
+      res.setHeader('Content-Type', 'image/jpeg');
+      res.setHeader('Content-Disposition', 'attachment; filename=sheet-export.jpg');
+      res.send(Buffer.from(screenshot));
+    } catch (error) {
+      console.error('Sheet JPG export error:', error);
+      res.status(500).json({ message: "JPG 導出失敗" });
+    }
+  });
+  
   // Orders endpoints
   app.post("/api/orders", async (req, res) => {
     try {
@@ -379,149 +520,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
     }
   });
-
-  // Sheet tool export route
-  app.post("/api/export/sheet/jpg", async (req, res) => {
-    try {
-      const { tableData } = req.body;
-      
-      if (!tableData || !Array.isArray(tableData)) {
-        res.status(400).json({ message: "Invalid table data" });
-        return;
-      }
-
-      // Generate HTML for the table with company logo
-      const html = `
-        <!DOCTYPE html>
-        <html>
-        <head>
-          <meta charset="utf-8">
-          <style>
-            body { 
-              font-family: 'Microsoft JhengHei', 'Noto Sans TC', Arial, sans-serif; 
-              margin: 20px; 
-              background: white;
-            }
-            .header {
-              display: flex;
-              align-items: center;
-              margin-bottom: 20px;
-              padding-bottom: 15px;
-              border-bottom: 2px solid #3b82f6;
-            }
-            .logo {
-              width: 48px;
-              height: 48px;
-              background: #3b82f6;
-              border-radius: 8px;
-              display: flex;
-              align-items: center;
-              justify-content: center;
-              color: white;
-              font-size: 24px;
-              margin-right: 16px;
-            }
-            .company-info h1 {
-              margin: 0;
-              font-size: 24px;
-              color: #1f2937;
-            }
-            .company-info p {
-              margin: 4px 0 0 0;
-              color: #6b7280;
-              font-size: 14px;
-            }
-            table { 
-              border-collapse: collapse; 
-              width: 100%; 
-              margin-top: 20px;
-              box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
-            }
-            td, th { 
-              border: 1px solid #d1d5db; 
-              padding: 12px 8px; 
-              text-align: left; 
-              vertical-align: top;
-            }
-            th { 
-              background-color: #f3f4f6; 
-              font-weight: bold; 
-              color: #374151;
-            }
-            tr:nth-child(even) { 
-              background-color: #f9fafb; 
-            }
-            .footer {
-              margin-top: 20px;
-              text-align: center;
-              color: #9ca3af;
-              font-size: 12px;
-              border-top: 1px solid #e5e7eb;
-              padding-top: 10px;
-            }
-          </style>
-        </head>
-        <body>
-          <div class="header">
-            <div class="logo">✈</div>
-            <div class="company-info">
-              <h1>極致旅行社</h1>
-              <p>專業旅遊服務 | 客製化行程規劃</p>
-            </div>
-          </div>
-          
-          <table>
-            ${tableData.map((row, index) => `
-              <tr>
-                ${row.map(cell => `<${index === 0 ? 'th' : 'td'}>${cell || ''}</${index === 0 ? 'th' : 'td'}>`).join('')}
-              </tr>
-            `).join('')}
-          </table>
-          
-          <div class="footer">
-            導出時間：${new Date().toLocaleString('zh-TW')} | 極致旅行社 試算表工具
-          </div>
-        </body>
-        </html>
-      `;
-
-      const browser = await puppeteer.launch({ 
-        headless: true,
-        args: [
-          '--no-sandbox', 
-          '--disable-setuid-sandbox',
-          '--disable-dev-shm-usage',
-          '--disable-accelerated-2d-canvas',
-          '--no-first-run',
-          '--no-zygote',
-          '--single-process',
-          '--disable-gpu'
-        ],
-        executablePath: '/nix/store/zi4f80l169xlmivz8vja8wlphq74qqk0-chromium-125.0.6422.141/bin/chromium-browser'
-      });
-      const page = await browser.newPage();
-      await page.setContent(html, { waitUntil: 'networkidle0' });
-      await page.setViewport({ width: 1200, height: 800 });
-      
-      const screenshot = await page.screenshot({ 
-        type: 'jpeg', 
-        quality: 95,
-        fullPage: true,
-        optimizeForSpeed: false
-      });
-      
-      await browser.close();
-      
-      res.setHeader('Content-Type', 'image/jpeg');
-      res.setHeader('Content-Disposition', 'attachment; filename=sheet-export.jpg');
-      res.send(screenshot);
-    } catch (error) {
-      console.error('Sheet JPG export error:', error);
-      res.status(500).json({ message: "JPG 導出失敗" });
-    }
-  });
-
-
 
   const httpServer = createServer(app);
   return httpServer;
