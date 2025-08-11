@@ -1,27 +1,39 @@
 import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { Plus, Edit, Eye, Trash2, Copy, Download, Settings } from "lucide-react";
+import { Plus, Edit, Eye, Trash2, Copy } from "lucide-react";
 import { apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Switch } from "@/components/ui/switch";
 import Navigation from "@/components/navigation";
 
+interface Template {
+  id: string;
+  name: string;
+  description?: string;
+  htmlTemplate: string;
+  cssStyles?: string;
+  isDefault: boolean;
+  isActive: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
 export default function TemplatesPage() {
   const { toast } = useToast();
   const queryClient = useQueryClient();
-  const [selectedTemplate, setSelectedTemplate] = useState<any>(null);
+  const [selectedTemplate, setSelectedTemplate] = useState<Template | null>(null);
   const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
   const [isPreviewDialogOpen, setIsPreviewDialogOpen] = useState(false);
-  const [editingTemplate, setEditingTemplate] = useState<any>(null);
+  const [editingTemplate, setEditingTemplate] = useState<Template | null>(null);
   const [newTemplate, setNewTemplate] = useState({
     name: '',
     description: '',
@@ -31,7 +43,7 @@ export default function TemplatesPage() {
     isActive: true,
   });
 
-  const { data: templates = [], isLoading } = useQuery<any[]>({
+  const { data: templates = [], isLoading } = useQuery<Template[]>({
     queryKey: ["/api/templates"],
   });
 
@@ -110,10 +122,15 @@ export default function TemplatesPage() {
   });
 
   const handleCreateTemplate = () => {
-    createTemplateMutation.mutate(newTemplate);
+    const templateData = {
+      ...newTemplate,
+      htmlTemplate: newTemplate.htmlTemplate || getDefaultHtmlTemplate(),
+      cssStyles: newTemplate.cssStyles || getDefaultCssStyles()
+    };
+    createTemplateMutation.mutate(templateData);
   };
 
-  const handleEditTemplate = (template: any) => {
+  const handleEditTemplate = (template: Template) => {
     setEditingTemplate({ ...template });
     setIsEditDialogOpen(true);
   };
@@ -133,224 +150,82 @@ export default function TemplatesPage() {
     }
   };
 
-  const handlePreviewTemplate = (template: any) => {
+  const handlePreviewTemplate = (template: Template) => {
     setSelectedTemplate(template);
     setIsPreviewDialogOpen(true);
   };
 
-  const handleDuplicateTemplate = (template: any) => {
+  const handleDuplicateTemplate = (template: Template) => {
     setNewTemplate({
       name: `${template.name} (副本)`,
-      description: template.description,
+      description: template.description || '',
       htmlTemplate: template.htmlTemplate,
-      cssStyles: template.cssStyles,
+      cssStyles: template.cssStyles || '',
       isDefault: false,
       isActive: true,
     });
     setIsCreateDialogOpen(true);
   };
 
-  const defaultHtmlTemplate = `
-<!DOCTYPE html>
+  function getDefaultHtmlTemplate() {
+    return `<!DOCTYPE html>
 <html>
 <head>
     <meta charset="UTF-8">
     <title>旅遊確認單</title>
     <style>
-        {{CSS_STYLES}}
+        {CSS_STYLES}
     </style>
 </head>
 <body>
     <div class="confirmation-document">
         <header class="header">
             <div class="company-info">
-                <h1>{{COMPANY_NAME}}</h1>
-                <p>{{COMPANY_ADDRESS}}</p>
-                <p>電話：{{COMPANY_PHONE}} | 信箱：{{COMPANY_EMAIL}}</p>
-                <p>{{LICENSE_NUMBER}} | {{INSURANCE_NUMBER}}</p>
+                <h1>{COMPANY_NAME}</h1>
+                <p>{COMPANY_ADDRESS}</p>
+                <p>電話：{COMPANY_PHONE} | 信箱：{COMPANY_EMAIL}</p>
+                <p>{LICENSE_NUMBER} | {INSURANCE_NUMBER}</p>
             </div>
         </header>
-
         <div class="document-title">
             <h2>旅遊確認單</h2>
-            <p>訂單編號：{{ORDER_ID}}</p>
+            <p>訂單編號：{ORDER_ID}</p>
         </div>
-
         <div class="customer-section">
             <h3>客戶資訊</h3>
             <table class="info-table">
-                <tr>
-                    <td>客戶姓名：</td>
-                    <td>{{CUSTOMER_NAME}}</td>
-                </tr>
-                <tr>
-                    <td>聯絡電話：</td>
-                    <td>{{CUSTOMER_PHONE}}</td>
-                </tr>
-                <tr>
-                    <td>電子信箱：</td>
-                    <td>{{CUSTOMER_EMAIL}}</td>
-                </tr>
+                <tr><td>客戶姓名：</td><td>{CUSTOMER_NAME}</td></tr>
+                <tr><td>聯絡電話：</td><td>{CUSTOMER_PHONE}</td></tr>
+                <tr><td>電子信箱：</td><td>{CUSTOMER_EMAIL}</td></tr>
             </table>
         </div>
-
         <div class="trip-section">
             <h3>行程資訊</h3>
             <table class="info-table">
-                <tr>
-                    <td>行程名稱：</td>
-                    <td>{{TRIP_NAME}}</td>
-                </tr>
-                <tr>
-                    <td>行程代碼：</td>
-                    <td>{{TRIP_CODE}}</td>
-                </tr>
-                <tr>
-                    <td>出發日期：</td>
-                    <td>{{START_DATE}}</td>
-                </tr>
-                <tr>
-                    <td>回程日期：</td>
-                    <td>{{END_DATE}}</td>
-                </tr>
-                <tr>
-                    <td>參加人數：</td>
-                    <td>{{PASSENGER_COUNT}} 人</td>
-                </tr>
-                <tr>
-                    <td>團費：</td>
-                    <td>{{SELLING_PRICE}}</td>
-                </tr>
+                <tr><td>行程名稱：</td><td>{TRIP_NAME}</td></tr>
+                <tr><td>行程代碼：</td><td>{TRIP_CODE}</td></tr>
+                <tr><td>出發日期：</td><td>{START_DATE}</td></tr>
+                <tr><td>回程日期：</td><td>{END_DATE}</td></tr>
+                <tr><td>參加人數：</td><td>{PASSENGER_COUNT} 人</td></tr>
+                <tr><td>團費：</td><td>{SELLING_PRICE}</td></tr>
             </table>
         </div>
-
-        <div class="terms-section">
-            <h3>取消條款</h3>
-            <div class="terms-content">
-                {{TERMS}}
-            </div>
-        </div>
-
-        <div class="notes-section">
-            <h3>注意事項</h3>
-            <div class="notes-content">
-                {{NOTES}}
-            </div>
-        </div>
-
-        <footer class="footer">
-            <p>感謝您選擇我們的服務，祝您旅途愉快！</p>
-            <p>如有任何問題，請隨時與我們聯繫。</p>
-        </footer>
     </div>
 </body>
 </html>`;
+  }
 
-  const defaultCssStyles = `
-    body {
-        font-family: 'Microsoft JhengHei', Arial, sans-serif;
-        margin: 0;
-        padding: 20px;
-        background-color: #f9f9f9;
-    }
-
-    .confirmation-document {
-        max-width: 800px;
-        margin: 0 auto;
-        background: white;
-        padding: 40px;
-        border-radius: 8px;
-        box-shadow: 0 2px 10px rgba(0,0,0,0.1);
-    }
-
-    .header {
-        text-align: center;
-        border-bottom: 2px solid #e2e8f0;
-        padding-bottom: 20px;
-        margin-bottom: 30px;
-    }
-
-    .company-info h1 {
-        color: #1e40af;
-        font-size: 28px;
-        margin: 0 0 10px 0;
-    }
-
-    .company-info p {
-        margin: 5px 0;
-        color: #64748b;
-    }
-
-    .document-title {
-        text-align: center;
-        margin-bottom: 30px;
-    }
-
-    .document-title h2 {
-        color: #1e293b;
-        font-size: 24px;
-        margin: 0 0 10px 0;
-    }
-
-    .customer-section, .trip-section, .terms-section, .notes-section {
-        margin-bottom: 25px;
-    }
-
-    h3 {
-        color: #1e40af;
-        font-size: 18px;
-        margin: 0 0 15px 0;
-        border-left: 4px solid #3b82f6;
-        padding-left: 12px;
-    }
-
-    .info-table {
-        width: 100%;
-        border-collapse: collapse;
-    }
-
-    .info-table td {
-        padding: 8px 0;
-        border-bottom: 1px solid #e2e8f0;
-    }
-
-    .info-table td:first-child {
-        font-weight: bold;
-        width: 120px;
-        color: #374151;
-    }
-
-    .terms-content, .notes-content {
-        background: #f8fafc;
-        padding: 15px;
-        border-radius: 6px;
-        border-left: 4px solid #06b6d4;
-        line-height: 1.6;
-    }
-
-    .footer {
-        text-align: center;
-        margin-top: 40px;
-        padding-top: 20px;
-        border-top: 1px solid #e2e8f0;
-        color: #64748b;
-    }
-
-    .footer p {
-        margin: 5px 0;
-    }
-
-    @media print {
-        body {
-            background-color: white;
-            padding: 0;
-        }
-        
-        .confirmation-document {
-            box-shadow: none;
-            padding: 20px;
-        }
-    }`;
+  function getDefaultCssStyles() {
+    return `
+    body { font-family: 'Microsoft JhengHei', Arial, sans-serif; margin: 0; padding: 20px; }
+    .confirmation-document { max-width: 800px; margin: 0 auto; background: white; padding: 40px; }
+    .header { text-align: center; border-bottom: 2px solid #e2e8f0; padding-bottom: 20px; margin-bottom: 30px; }
+    .company-info h1 { color: #1e40af; font-size: 28px; margin: 0 0 10px 0; }
+    .document-title { text-align: center; margin-bottom: 30px; }
+    .info-table { width: 100%; border-collapse: collapse; }
+    .info-table td { padding: 8px 0; border-bottom: 1px solid #e2e8f0; }
+    .info-table td:first-child { font-weight: bold; width: 120px; }`;
+  }
 
   if (isLoading) {
     return (
@@ -394,7 +269,7 @@ export default function TemplatesPage() {
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {templates.map((template: any) => (
+                  {templates.map((template) => (
                     <TableRow key={template.id}>
                       <TableCell className="font-medium">{template.name}</TableCell>
                       <TableCell>{template.description || '-'}</TableCell>
@@ -506,14 +381,14 @@ export default function TemplatesPage() {
                 <Label htmlFor="htmlTemplate">HTML 模板</Label>
                 <Textarea
                   id="htmlTemplate"
-                  value={newTemplate.htmlTemplate || defaultHtmlTemplate}
+                  value={newTemplate.htmlTemplate || getDefaultHtmlTemplate()}
                   onChange={(e) => setNewTemplate({ ...newTemplate, htmlTemplate: e.target.value })}
                   rows={15}
                   className="font-mono text-sm"
                   placeholder="HTML 模板內容"
                 />
                 <p className="text-sm text-gray-500 mt-1">
-                  可用變數：{{COMPANY_NAME}}, {{ORDER_ID}}, {{CUSTOMER_NAME}}, {{TRIP_NAME}} 等
+                  可用變數：COMPANY_NAME, ORDER_ID, CUSTOMER_NAME, TRIP_NAME 等
                 </p>
               </div>
 
@@ -521,7 +396,7 @@ export default function TemplatesPage() {
                 <Label htmlFor="cssStyles">CSS 樣式</Label>
                 <Textarea
                   id="cssStyles"
-                  value={newTemplate.cssStyles || defaultCssStyles}
+                  value={newTemplate.cssStyles || getDefaultCssStyles()}
                   onChange={(e) => setNewTemplate({ ...newTemplate, cssStyles: e.target.value })}
                   rows={10}
                   className="font-mono text-sm"
@@ -629,10 +504,10 @@ export default function TemplatesPage() {
             {selectedTemplate && (
               <div className="space-y-4">
                 <div className="border rounded-lg p-4 bg-white max-h-96 overflow-y-auto">
-                  <div 
-                    dangerouslySetInnerHTML={{ 
-                      __html: selectedTemplate.htmlTemplate.replace('{{CSS_STYLES}}', selectedTemplate.cssStyles || '') 
-                    }} 
+                  <iframe 
+                    srcDoc={selectedTemplate.htmlTemplate.replace('{CSS_STYLES}', selectedTemplate.cssStyles || '')}
+                    className="w-full h-96 border-0"
+                    title="模板預覽"
                   />
                 </div>
                 <div className="flex justify-end">
