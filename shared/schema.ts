@@ -60,13 +60,26 @@ export const sheetsSync = pgTable("sheets_sync", {
 // System settings
 export const systemSettings = pgTable("system_settings", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
-  companyName: text("company_name").notNull().default("極致旅行社"),
+  companyName: text("company_name").notNull().default("泰玩客旅行社"),
   companyPhone: text("company_phone").notNull().default("(02) 1234-5678"),
-  companyEmail: text("company_email").notNull().default("info@excellence-travel.com"),
+  companyEmail: text("company_email").notNull().default("info@thai-player.com"),
   companyAddress: text("company_address").notNull().default("台北市信義區信義路五段7號"),
   licenseNumber: text("license_number").notNull().default("交觀甲 12345 號"),
   insuranceNumber: text("insurance_number").notNull().default("品保北 54321 號"),
   companyLogo: text("company_logo"),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+// Confirmation templates
+export const confirmationTemplates = pgTable("confirmation_templates", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  name: text("name").notNull(),
+  description: text("description"),
+  htmlTemplate: text("html_template").notNull(),
+  cssStyles: text("css_styles"),
+  isDefault: integer("is_default").default(0),
+  isActive: integer("is_active").default(1),
+  createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
 });
 
@@ -95,6 +108,12 @@ export const insertSystemSettingsSchema = createInsertSchema(systemSettings).omi
   companyLogo: z.string().optional(),
 });
 
+export const insertConfirmationTemplateSchema = createInsertSchema(confirmationTemplates).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
 export type InsertOrder = z.infer<typeof insertOrderSchema>;
 export type Order = typeof orders.$inferSelect;
 export type Trip = typeof trips.$inferSelect;
@@ -106,3 +125,5 @@ export type SheetsSync = typeof sheetsSync.$inferSelect;
 export type SystemSettings = typeof systemSettings.$inferSelect;
 export type InsertSystemSettings = z.infer<typeof insertSystemSettingsSchema>;
 export type SystemSettingsData = InsertSystemSettings;
+export type ConfirmationTemplate = typeof confirmationTemplates.$inferSelect;
+export type InsertConfirmationTemplate = z.infer<typeof insertConfirmationTemplateSchema>;

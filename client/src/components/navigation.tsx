@@ -11,6 +11,7 @@ export default function Navigation() {
     { href: "/analytics", label: "報表分析" },
     { href: "/trips", label: "行程管理" },
     { href: "/sheet-tool", label: "試算表工具" },
+    { href: "/templates", label: "確認單模板" },
     { href: "/settings", label: "系統設定" },
   ];
 
