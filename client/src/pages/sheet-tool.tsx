@@ -262,7 +262,7 @@ export default function SheetToolPage() {
                 <span className="text-white text-2xl">✈</span>
               </div>
               <div>
-                <h1 className="text-2xl font-bold text-gray-900">極致旅行社 - 試算表工具</h1>
+                <h1 className="text-2xl font-bold text-gray-900">泰玩客 - 試算表工具</h1>
                 <p className="text-gray-600">直接從 Google 試算表複製貼上資料，支援表格格式並導出為 JPG 或 Excel</p>
               </div>
             </div>

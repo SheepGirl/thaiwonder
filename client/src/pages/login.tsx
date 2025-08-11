@@ -58,7 +58,7 @@ export default function LoginPage() {
       <Card className="w-full max-w-md">
         <CardHeader className="text-center">
           <CardTitle className="text-2xl font-bold text-gray-900">
-            泰玩客OP系統
+            泰玩客 OP 系統
           </CardTitle>
           <p className="text-gray-600">請輸入您的帳號密碼</p>
         </CardHeader>

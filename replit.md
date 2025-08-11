@@ -1,8 +1,8 @@
-# Travel Agency OP System
+# 泰玩客 OP 系統 (Thai Player OP System)
 
 ## Overview
 
-This is a comprehensive travel agency operations system built for "極致旅行社" (Ultimate Travel Agency). The system is designed to streamline order management, customer data handling, and confirmation document generation. It features a modern web-based interface for creating and managing travel orders, with integrated Google Sheets synchronization and PDF/JPG export capabilities for professional confirmation documents.
+This is a comprehensive travel agency operations system built for "泰玩客旅行社" (Thai Player Travel Agency). The system is designed to streamline order management, customer data handling, and confirmation document generation. It features a modern web-based interface for creating and managing travel orders, with integrated Google Sheets synchronization and PDF/JPG export capabilities for professional confirmation documents.
 
 The application serves as a complete order processing system where travel agents can input customer information, select trip packages, manage pricing, and generate professional confirmation documents automatically.
 

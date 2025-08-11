@@ -102,7 +102,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
           <div class="header">
             <div class="logo">✈</div>
             <div class="company-info">
-              <h1>極致旅行社</h1>
+              <h1>泰玩客</h1>
               <p>專業旅遊服務 | 客製化行程規劃</p>
             </div>
           </div>
