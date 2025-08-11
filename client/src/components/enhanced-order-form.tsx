@@ -13,10 +13,7 @@ import { apiRequest, queryClient } from "@/lib/queryClient";
 import { insertOrderSchema } from "@shared/schema";
 import { z } from "zod";
 
-const enhancedOrderSchema = insertOrderSchema.extend({
-  cancellationPolicy: z.string().optional(),
-  importantNotes: z.string().optional(),
-});
+const enhancedOrderSchema = insertOrderSchema;
 
 type EnhancedOrderData = z.infer<typeof enhancedOrderSchema>;
 
@@ -45,8 +42,8 @@ export default function EnhancedOrderForm({ onOrderCreated }: EnhancedOrderFormP
       source: "網路訂單",
       createdBy: "",
       region: "",
-      cancellationPolicy: "",
-      importantNotes: "",
+      cancellationPolicy: "出發前7天內取消收取50%手續費，出發前3天內取消收取100%手續費",
+      importantNotes: "請攜帶有效護照及簽證，建議提前2小時抵達機場",
     },
   });
 
@@ -56,8 +53,8 @@ export default function EnhancedOrderForm({ onOrderCreated }: EnhancedOrderFormP
 
   const createOrderMutation = useMutation({
     mutationFn: async (data: EnhancedOrderData) => {
-      const response = await apiRequest("POST", "/api/orders", data);
-      return response.json();
+      const response = await apiRequest("/api/orders", "POST", data);
+      return response;
     },
     onSuccess: (order) => {
       toast({

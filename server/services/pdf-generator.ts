@@ -257,12 +257,12 @@ class PDFGenerator {
             
             <div style="margin-top: 30px; padding-top: 20px; border-top: 1px solid #e0e0e0;">
                 <h4 style="font-weight: 600; margin-bottom: 10px; color: #333;">取消條款</h4>
-                <p style="font-size: 12px; line-height: 1.5; color: #666;">${settings?.cancellationPolicy || '出發前7天內取消收取50%手續費，出發前3天內取消收取100%手續費'}</p>
+                <p style="font-size: 12px; line-height: 1.5; color: #666;">${order.cancellationPolicy || '出發前7天內取消收取50%手續費，出發前3天內取消收取100%手續費'}</p>
             </div>
             
             <div style="margin-top: 20px; padding-top: 20px; border-top: 1px solid #e0e0e0;">
                 <h4 style="font-weight: 600; margin-bottom: 10px; color: #333;">注意事項</h4>
-                <p style="font-size: 12px; line-height: 1.5; color: #666; white-space: pre-wrap;">${settings?.importantNotes || '請攜帶有效護照及簽證，建議提前2小時抵達機場'}</p>
+                <p style="font-size: 12px; line-height: 1.5; color: #666; white-space: pre-wrap;">${order.importantNotes || '請攜帶有效護照及簽證，建議提前2小時抵達機場'}</p>
             </div>
             
             <div class="footer">
@@ -308,7 +308,7 @@ class PDFGenerator {
         }
       });
 
-      return pdfBuffer;
+      return Buffer.from(pdfBuffer);
     } finally {
       await browser.close();
     }
@@ -343,7 +343,7 @@ class PDFGenerator {
         fullPage: true
       });
 
-      return screenshot;
+      return Buffer.from(screenshot);
     } finally {
       await browser.close();
     }
@@ -382,7 +382,7 @@ class PDFGenerator {
         }
       });
 
-      return pdfBuffer;
+      return Buffer.from(pdfBuffer);
     } finally {
       await browser.close();
     }

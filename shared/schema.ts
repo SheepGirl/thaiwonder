@@ -26,6 +26,8 @@ export const orders = pgTable("orders", {
   region: text("region"),
   customerNotes: text("customer_notes").default(""),
   internalNotes: text("internal_notes").default(""),
+  cancellationPolicy: text("cancellation_policy").default(""),
+  importantNotes: text("important_notes").default(""),
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
 });
@@ -78,6 +80,9 @@ export const insertOrderSchema = createInsertSchema(orders).omit({
   profitMargin: true,
   createdAt: true,
   updatedAt: true,
+}).extend({
+  cancellationPolicy: z.string().optional(),
+  importantNotes: z.string().optional(),
 });
 
 export const insertTripSchema = createInsertSchema(trips).omit({
