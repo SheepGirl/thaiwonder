@@ -67,24 +67,94 @@ export class MemStorage implements IStorage {
     const sampleTrips: Trip[] = [
       {
         id: "1",
-        name: "韓國首爾四日遊",
-        code: "KR-SEL-4D",
-        basePrice: "42000.00",
-        description: "精彩的韓國首爾四日遊，包含明洞、東大門、梨花女子大學等知名景點"
+        name: "包車客製化",
+        code: "TH-CUSTOM",
+        basePrice: "3000.00",
+        description: "專業司機包車服務，可依客戶需求客製化行程路線"
       },
       {
-        id: "2", 
-        name: "日本關西五日遊",
-        code: "JP-KAN-5D",
-        basePrice: "55000.00",
-        description: "探索日本關西地區，大阪、京都、奈良的經典行程"
+        id: "2",
+        name: "傳統水上市集美食一日遊",
+        code: "TH-FM-1D",
+        basePrice: "1800.00",
+        description: "探訪泰國傳統水上市集，品嚐道地美食與體驗在地文化"
       },
       {
         id: "3",
-        name: "泰國曼谷六日遊", 
-        code: "TH-BKK-6D",
-        basePrice: "38000.00",
-        description: "泰國曼谷精華遊，包含大皇宮、水上市場、夜市等熱門景點"
+        name: "水上市場經典一日遊",
+        code: "TH-WM-1D",
+        basePrice: "1600.00",
+        description: "參觀著名水上市場，體驗泰式水上交易文化"
+      },
+      {
+        id: "4",
+        name: "三頭象神博物館與暹羅古城一日遊",
+        code: "TH-ES-1D",
+        basePrice: "2200.00",
+        description: "參觀壯觀的三頭象神博物館及暹羅古城歷史文化景點"
+      },
+      {
+        id: "5",
+        name: "賽佛瑞動物園+巧克力村一日遊",
+        code: "TH-SZ-1D",
+        basePrice: "2000.00",
+        description: "動物園野生動物體驗加上巧克力村甜蜜之旅"
+      },
+      {
+        id: "6",
+        name: "大城全景探索一日遊",
+        code: "TH-AY-1D",
+        basePrice: "1900.00",
+        description: "探索大城古都全景，感受泰國古王朝的歷史魅力"
+      },
+      {
+        id: "7",
+        name: "大城古老遺跡探索一日遊（含導遊）",
+        code: "TH-AYG-1D",
+        basePrice: "2500.00",
+        description: "專業導遊帶領深度探索大城古老遺跡與歷史文化"
+      },
+      {
+        id: "8",
+        name: "大城夢幻打卡一日遊",
+        code: "TH-AYP-1D",
+        basePrice: "1700.00",
+        description: "大城古都網美打卡景點巡禮，拍攝夢幻照片"
+      },
+      {
+        id: "9",
+        name: "野生動物園網美打卡一日遊",
+        code: "TH-WZ-1D",
+        basePrice: "2100.00",
+        description: "野生動物園拍攝體驗，與動物親密互動打卡"
+      },
+      {
+        id: "10",
+        name: "繽紛芭達雅網美打卡一日遊",
+        code: "TH-PT-1D",
+        basePrice: "2300.00",
+        description: "芭達雅熱門打卡景點巡禮，繽紛海濱風光攝影"
+      },
+      {
+        id: "11",
+        name: "綠山動物園追星小河馬一日遊",
+        code: "TH-GZ-1D",
+        basePrice: "1800.00",
+        description: "綠山動物園明星小河馬互動體驗一日遊"
+      },
+      {
+        id: "12",
+        name: "清邁探索一日遊",
+        code: "TH-CM-1D",
+        basePrice: "2400.00",
+        description: "清邁古城文化探索，寺廟與傳統市集巡禮"
+      },
+      {
+        id: "13",
+        name: "清萊經典一日遊",
+        code: "TH-CR-1D",
+        basePrice: "2600.00",
+        description: "清萊經典景點巡禮，包含白廟、藍廟等著名景點"
       }
     ];
 
