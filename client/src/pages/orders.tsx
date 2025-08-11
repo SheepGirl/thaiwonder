@@ -77,15 +77,28 @@ export default function OrdersPage() {
 
   const handleExport = async (orderId: string, format: 'pdf' | 'jpg' | 'quote') => {
     try {
+      // 顯示進度提示
+      toast({
+        title: format === 'jpg' ? "正在生成 JPG..." : format === 'quote' ? "正在生成報價單..." : "正在生成 PDF...",
+        description: "請稍候，檔案生成中",
+      });
+
       const response = await fetch(`/api/export/${orderId}/${format}`, {
         method: 'POST',
       });
       
       if (!response.ok) {
-        throw new Error('Export failed');
+        const errorText = await response.text();
+        throw new Error(`Export failed: ${response.status} - ${errorText}`);
       }
       
       const blob = await response.blob();
+      
+      // 檢查 blob 是否有效
+      if (!blob || blob.size === 0) {
+        throw new Error('Downloaded file is empty');
+      }
+      
       const url = window.URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.style.display = 'none';
@@ -97,17 +110,22 @@ export default function OrdersPage() {
       
       document.body.appendChild(a);
       a.click();
-      window.URL.revokeObjectURL(url);
-      document.body.removeChild(a);
+      
+      // 清理
+      setTimeout(() => {
+        window.URL.revokeObjectURL(url);
+        document.body.removeChild(a);
+      }, 100);
       
       toast({
-        title: "成功",
-        description: `${format === 'quote' ? '報價單' : '確認單'}下載完成`,
+        title: "下載成功",
+        description: `${format === 'quote' ? '報價單' : '確認單'} ${fileName} 已下載完成`,
       });
     } catch (error) {
+      console.error('Export error:', error);
       toast({
-        title: "錯誤",
-        description: `${format === 'quote' ? '報價單' : '確認單'}下載失敗`,
+        title: "下載失敗",
+        description: error instanceof Error ? error.message : `${format === 'quote' ? '報價單' : '確認單'}下載失敗，請稍後再試`,
         variant: "destructive",
       });
     }
