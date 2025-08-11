@@ -437,38 +437,197 @@ export default function OrdersPage() {
 
         {/* 編輯訂單對話框 */}
         <Dialog open={isEditDialogOpen} onOpenChange={setIsEditDialogOpen}>
-          <DialogContent className="max-w-md">
+          <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
             <DialogHeader>
-              <DialogTitle>編輯訂單</DialogTitle>
+              <DialogTitle>編輯訂單 - {editingOrder?.id}</DialogTitle>
             </DialogHeader>
             {editingOrder && (
-              <div className="space-y-4">
+              <div className="space-y-6">
+                {/* 客戶資訊 */}
                 <div>
-                  <Label>訂單編號</Label>
-                  <Input value={editingOrder.id} disabled />
+                  <h3 className="text-lg font-semibold mb-4">客戶資訊</h3>
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div>
+                      <Label>客戶姓名</Label>
+                      <Input 
+                        value={editingOrder.customerName || ''} 
+                        onChange={(e) => setEditingOrder({...editingOrder, customerName: e.target.value})}
+                      />
+                    </div>
+                    <div>
+                      <Label>聯絡電話</Label>
+                      <Input 
+                        value={editingOrder.customerPhone || ''} 
+                        onChange={(e) => setEditingOrder({...editingOrder, customerPhone: e.target.value})}
+                      />
+                    </div>
+                    <div>
+                      <Label>電子郵件</Label>
+                      <Input 
+                        value={editingOrder.customerEmail || ''} 
+                        onChange={(e) => setEditingOrder({...editingOrder, customerEmail: e.target.value})}
+                      />
+                    </div>
+                    <div>
+                      <Label>人數</Label>
+                      <Input 
+                        type="number"
+                        value={editingOrder.passengerCount || ''} 
+                        onChange={(e) => setEditingOrder({...editingOrder, passengerCount: parseInt(e.target.value) || 1})}
+                      />
+                    </div>
+                  </div>
                 </div>
+
+                {/* 行程資訊 */}
                 <div>
-                  <Label>訂單狀態</Label>
-                  <Select value={editingOrder.status} onValueChange={(value) => setEditingOrder({...editingOrder, status: value})}>
-                    <SelectTrigger>
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="待確認">待確認</SelectItem>
-                      <SelectItem value="已匯款">已匯款</SelectItem>
-                      <SelectItem value="已下單">已下單</SelectItem>
-                      <SelectItem value="已取消">已取消</SelectItem>
-                    </SelectContent>
-                  </Select>
+                  <h3 className="text-lg font-semibold mb-4">行程資訊</h3>
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div>
+                      <Label>行程名稱</Label>
+                      <Input 
+                        value={editingOrder.tripName || ''} 
+                        onChange={(e) => setEditingOrder({...editingOrder, tripName: e.target.value})}
+                      />
+                    </div>
+                    <div>
+                      <Label>行程代碼</Label>
+                      <Input 
+                        value={editingOrder.tripCode || ''} 
+                        onChange={(e) => setEditingOrder({...editingOrder, tripCode: e.target.value})}
+                      />
+                    </div>
+                    <div>
+                      <Label>出發日期</Label>
+                      <Input 
+                        type="date"
+                        value={editingOrder.startDate || ''} 
+                        onChange={(e) => setEditingOrder({...editingOrder, startDate: e.target.value})}
+                      />
+                    </div>
+                    <div>
+                      <Label>回程日期</Label>
+                      <Input 
+                        type="date"
+                        value={editingOrder.endDate || ''} 
+                        onChange={(e) => setEditingOrder({...editingOrder, endDate: e.target.value})}
+                      />
+                    </div>
+                  </div>
                 </div>
+
+                {/* 價格資訊 */}
                 <div>
-                  <Label>內部備註</Label>
-                  <Textarea
-                    value={editingOrder.internalNotes || ''}
-                    onChange={(e) => setEditingOrder({...editingOrder, internalNotes: e.target.value})}
-                    placeholder="內部備註..."
-                  />
+                  <h3 className="text-lg font-semibold mb-4">價格資訊</h3>
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <div>
+                      <Label>成本價格</Label>
+                      <Input 
+                        type="number"
+                        value={editingOrder.costPrice || ''} 
+                        onChange={(e) => setEditingOrder({...editingOrder, costPrice: e.target.value})}
+                      />
+                    </div>
+                    <div>
+                      <Label>售價</Label>
+                      <Input 
+                        type="number"
+                        value={editingOrder.sellingPrice || ''} 
+                        onChange={(e) => setEditingOrder({...editingOrder, sellingPrice: e.target.value})}
+                      />
+                    </div>
+                    <div>
+                      <Label>利潤</Label>
+                      <Input 
+                        value={`${((parseFloat(editingOrder.sellingPrice || '0') - parseFloat(editingOrder.costPrice || '0'))).toFixed(0)} (${(((parseFloat(editingOrder.sellingPrice || '0') - parseFloat(editingOrder.costPrice || '0')) / parseFloat(editingOrder.sellingPrice || '1')) * 100).toFixed(1)}%)`}
+                        disabled
+                        className="bg-gray-50"
+                      />
+                    </div>
+                  </div>
                 </div>
+
+                {/* 其他資訊 */}
+                <div>
+                  <h3 className="text-lg font-semibold mb-4">其他資訊</h3>
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div>
+                      <Label>訂單狀態</Label>
+                      <Select value={editingOrder.status} onValueChange={(value) => setEditingOrder({...editingOrder, status: value})}>
+                        <SelectTrigger>
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="待確認">待確認</SelectItem>
+                          <SelectItem value="已匯款">已匯款</SelectItem>
+                          <SelectItem value="已下單">已下單</SelectItem>
+                          <SelectItem value="已取消">已取消</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
+                    <div>
+                      <Label>地區</Label>
+                      <Input 
+                        value={editingOrder.region || ''} 
+                        onChange={(e) => setEditingOrder({...editingOrder, region: e.target.value})}
+                      />
+                    </div>
+                    <div>
+                      <Label>訂單來源</Label>
+                      <Input 
+                        value={editingOrder.source || ''} 
+                        onChange={(e) => setEditingOrder({...editingOrder, source: e.target.value})}
+                      />
+                    </div>
+                    <div>
+                      <Label>建立者</Label>
+                      <Input 
+                        value={editingOrder.createdBy || ''} 
+                        onChange={(e) => setEditingOrder({...editingOrder, createdBy: e.target.value})}
+                      />
+                    </div>
+                  </div>
+                </div>
+
+                {/* 備註資訊 */}
+                <div>
+                  <h3 className="text-lg font-semibold mb-4">備註資訊</h3>
+                  <div className="space-y-4">
+                    <div>
+                      <Label>客戶備註</Label>
+                      <Textarea
+                        value={editingOrder.customerNotes || ''}
+                        onChange={(e) => setEditingOrder({...editingOrder, customerNotes: e.target.value})}
+                        placeholder="客戶備註..."
+                      />
+                    </div>
+                    <div>
+                      <Label>內部備註</Label>
+                      <Textarea
+                        value={editingOrder.internalNotes || ''}
+                        onChange={(e) => setEditingOrder({...editingOrder, internalNotes: e.target.value})}
+                        placeholder="內部備註..."
+                      />
+                    </div>
+                    <div>
+                      <Label>取消政策</Label>
+                      <Textarea
+                        value={editingOrder.cancellationPolicy || ''}
+                        onChange={(e) => setEditingOrder({...editingOrder, cancellationPolicy: e.target.value})}
+                        placeholder="取消政策..."
+                      />
+                    </div>
+                    <div>
+                      <Label>重要須知</Label>
+                      <Textarea
+                        value={editingOrder.importantNotes || ''}
+                        onChange={(e) => setEditingOrder({...editingOrder, importantNotes: e.target.value})}
+                        placeholder="重要須知..."
+                      />
+                    </div>
+                  </div>
+                </div>
+
                 <div className="flex gap-2">
                   <Button
                     onClick={() => updateOrderMutation.mutate({
@@ -477,7 +636,7 @@ export default function OrdersPage() {
                     })}
                     disabled={updateOrderMutation.isPending}
                   >
-                    {updateOrderMutation.isPending ? '更新中...' : '保存'}
+                    {updateOrderMutation.isPending ? '更新中...' : '保存所有變更'}
                   </Button>
                   <Button variant="outline" onClick={() => setIsEditDialogOpen(false)}>
                     取消
