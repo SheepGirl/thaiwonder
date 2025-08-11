@@ -259,6 +259,24 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  app.patch("/api/orders/:id", async (req, res) => {
+    try {
+      const orderId = req.params.id;
+      const existingOrder = await storage.getOrder(orderId);
+      if (!existingOrder) {
+        res.status(404).json({ message: "Order not found" });
+        return;
+      }
+      
+      // 只驗證傳入的欄位，允許部分更新
+      const updatedOrder = await storage.updateOrder(orderId, req.body);
+      res.json(updatedOrder);
+    } catch (error: any) {
+      console.error("Update order error:", error);
+      res.status(500).json({ message: "Internal server error", error: error.message });
+    }
+  });
+
   app.put("/api/orders/:id", async (req, res) => {
     try {
       const updates = req.body;

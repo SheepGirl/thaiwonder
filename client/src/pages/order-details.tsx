@@ -1,20 +1,82 @@
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useParams } from "wouter";
+import { useState } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Separator } from "@/components/ui/separator";
-import { FileText, Download, ArrowLeft } from "lucide-react";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Label } from "@/components/ui/label";
+import { FileText, Download, ArrowLeft, Edit, Save, X } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
+import { apiRequest } from "@/lib/queryClient";
 import Navigation from "@/components/navigation";
 
 export default function OrderDetailsPage() {
   const { id } = useParams();
   const { toast } = useToast();
+  const queryClient = useQueryClient();
+  const [isEditing, setIsEditing] = useState(false);
+  const [editData, setEditData] = useState<any>({});
 
   const { data: order, isLoading } = useQuery<any>({
     queryKey: [`/api/orders/${id}`],
   });
+
+  const { data: trips = [] } = useQuery<any[]>({
+    queryKey: ["/api/trips"],
+  });
+
+  const updateOrderMutation = useMutation({
+    mutationFn: async (data: any) => {
+      const response = await apiRequest(`/api/orders/${id}`, "PATCH", data);
+      return response;
+    },
+    onSuccess: () => {
+      toast({
+        title: "更新成功",
+        description: "訂單資料已成功更新",
+      });
+      queryClient.invalidateQueries({ queryKey: [`/api/orders/${id}`] });
+      queryClient.invalidateQueries({ queryKey: ["/api/orders"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/stats"] });
+      setIsEditing(false);
+    },
+    onError: () => {
+      toast({
+        title: "更新失敗",
+        description: "無法更新訂單，請稍後再試",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const startEditing = () => {
+    setEditData({ ...order });
+    setIsEditing(true);
+  };
+
+  const cancelEditing = () => {
+    setEditData({});
+    setIsEditing(false);
+  };
+
+  const saveChanges = () => {
+    // 計算利潤和利潤率
+    const cost = parseFloat(editData.costPrice) || 0;
+    const selling = parseFloat(editData.sellingPrice) || 0;
+    const profit = selling - cost;
+    const profitMargin = selling > 0 ? ((profit / selling) * 100).toFixed(2) : "0";
+    
+    const dataToUpdate = {
+      ...editData,
+      profit: profit.toFixed(2),
+      profitMargin: profitMargin,
+    };
+    
+    updateOrderMutation.mutate(dataToUpdate);
+  };
 
   const handleExport = async (format: 'pdf' | 'jpg' | 'quote') => {
     try {
@@ -159,18 +221,37 @@ export default function OrderDetailsPage() {
             </div>
           </div>
           <div className="flex gap-2">
-            <Button onClick={handleExportExcel} variant="outline">
-              <FileText className="h-4 w-4 mr-2" />
-              Excel
-            </Button>
-            <Button onClick={() => handleExport('quote')} variant="outline">
-              <Download className="h-4 w-4 mr-2" />
-              報價單
-            </Button>
-            <Button onClick={() => handleExport('jpg')} className="bg-blue-600 hover:bg-blue-700">
-              <Download className="h-4 w-4 mr-2" />
-              確認單 JPG
-            </Button>
+            {isEditing ? (
+              <>
+                <Button onClick={saveChanges} disabled={updateOrderMutation.isPending}>
+                  <Save className="h-4 w-4 mr-2" />
+                  {updateOrderMutation.isPending ? "儲存中..." : "儲存"}
+                </Button>
+                <Button onClick={cancelEditing} variant="outline">
+                  <X className="h-4 w-4 mr-2" />
+                  取消
+                </Button>
+              </>
+            ) : (
+              <>
+                <Button onClick={startEditing} variant="outline">
+                  <Edit className="h-4 w-4 mr-2" />
+                  編輯
+                </Button>
+                <Button onClick={handleExportExcel} variant="outline">
+                  <FileText className="h-4 w-4 mr-2" />
+                  Excel
+                </Button>
+                <Button onClick={() => handleExport('quote')} variant="outline">
+                  <Download className="h-4 w-4 mr-2" />
+                  報價單
+                </Button>
+                <Button onClick={() => handleExport('jpg')} className="bg-blue-600 hover:bg-blue-700">
+                  <Download className="h-4 w-4 mr-2" />
+                  確認單 JPG
+                </Button>
+              </>
+            )}
           </div>
         </div>
 
@@ -183,28 +264,70 @@ export default function OrderDetailsPage() {
             <CardContent className="space-y-4">
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <label className="text-sm font-medium text-gray-500">客戶姓名</label>
-                  <p className="text-gray-900">{order.customerName}</p>
+                  <Label className="text-sm font-medium text-gray-500">客戶姓名</Label>
+                  {isEditing ? (
+                    <Input
+                      value={editData.customerName || ""}
+                      onChange={(e) => setEditData({ ...editData, customerName: e.target.value })}
+                      placeholder="客戶姓名"
+                    />
+                  ) : (
+                    <p className="text-gray-900">{order.customerName}</p>
+                  )}
                 </div>
                 <div>
-                  <label className="text-sm font-medium text-gray-500">聯絡電話</label>
-                  <p className="text-gray-900">{order.customerPhone}</p>
+                  <Label className="text-sm font-medium text-gray-500">聯絡電話</Label>
+                  {isEditing ? (
+                    <Input
+                      value={editData.customerPhone || ""}
+                      onChange={(e) => setEditData({ ...editData, customerPhone: e.target.value })}
+                      placeholder="聯絡電話"
+                    />
+                  ) : (
+                    <p className="text-gray-900">{order.customerPhone}</p>
+                  )}
                 </div>
                 <div>
-                  <label className="text-sm font-medium text-gray-500">電子郵件</label>
-                  <p className="text-gray-900">{order.customerEmail}</p>
+                  <Label className="text-sm font-medium text-gray-500">電子郵件</Label>
+                  {isEditing ? (
+                    <Input
+                      type="email"
+                      value={editData.customerEmail || ""}
+                      onChange={(e) => setEditData({ ...editData, customerEmail: e.target.value })}
+                      placeholder="電子郵件"
+                    />
+                  ) : (
+                    <p className="text-gray-900">{order.customerEmail}</p>
+                  )}
                 </div>
                 <div>
-                  <label className="text-sm font-medium text-gray-500">旅客人數</label>
-                  <p className="text-gray-900">{order.passengerCount} 人</p>
+                  <Label className="text-sm font-medium text-gray-500">旅客人數</Label>
+                  {isEditing ? (
+                    <Input
+                      type="number"
+                      min="1"
+                      value={editData.passengerCount || ""}
+                      onChange={(e) => setEditData({ ...editData, passengerCount: parseInt(e.target.value) || 1 })}
+                      placeholder="旅客人數"
+                    />
+                  ) : (
+                    <p className="text-gray-900">{order.passengerCount} 人</p>
+                  )}
                 </div>
               </div>
-              {order.customerNotes && (
-                <div>
-                  <label className="text-sm font-medium text-gray-500">客戶備註</label>
-                  <p className="text-gray-900">{order.customerNotes}</p>
-                </div>
-              )}
+              <div>
+                <Label className="text-sm font-medium text-gray-500">客戶備註</Label>
+                {isEditing ? (
+                  <Textarea
+                    value={editData.customerNotes || ""}
+                    onChange={(e) => setEditData({ ...editData, customerNotes: e.target.value })}
+                    placeholder="客戶備註"
+                    rows={3}
+                  />
+                ) : (
+                  <p className="text-gray-900">{order.customerNotes || "-"}</p>
+                )}
+              </div>
             </CardContent>
           </Card>
 
@@ -216,20 +339,70 @@ export default function OrderDetailsPage() {
             <CardContent className="space-y-4">
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <label className="text-sm font-medium text-gray-500">行程名稱</label>
-                  <p className="text-gray-900">{order.tripName}</p>
+                  <Label className="text-sm font-medium text-gray-500">行程名稱</Label>
+                  {isEditing ? (
+                    <Select
+                      value={editData.tripName || ""}
+                      onValueChange={(value) => {
+                        const selectedTrip = trips.find((trip: any) => trip.name === value);
+                        setEditData({ 
+                          ...editData, 
+                          tripName: value,
+                          tripCode: selectedTrip?.code || "",
+                          sellingPrice: selectedTrip?.basePrice || editData.sellingPrice
+                        });
+                      }}
+                    >
+                      <SelectTrigger>
+                        <SelectValue placeholder="選擇行程" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {trips.map((trip: any) => (
+                          <SelectItem key={trip.id} value={trip.name}>
+                            {trip.name}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  ) : (
+                    <p className="text-gray-900">{order.tripName}</p>
+                  )}
                 </div>
                 <div>
-                  <label className="text-sm font-medium text-gray-500">行程代碼</label>
-                  <p className="text-gray-900">{order.tripCode}</p>
+                  <Label className="text-sm font-medium text-gray-500">行程代碼</Label>
+                  {isEditing ? (
+                    <Input
+                      value={editData.tripCode || ""}
+                      onChange={(e) => setEditData({ ...editData, tripCode: e.target.value })}
+                      placeholder="行程代碼"
+                    />
+                  ) : (
+                    <p className="text-gray-900">{order.tripCode}</p>
+                  )}
                 </div>
                 <div>
-                  <label className="text-sm font-medium text-gray-500">出發日期</label>
-                  <p className="text-gray-900">{new Date(order.startDate).toLocaleDateString('zh-TW')}</p>
+                  <Label className="text-sm font-medium text-gray-500">出發日期</Label>
+                  {isEditing ? (
+                    <Input
+                      type="date"
+                      value={editData.startDate || ""}
+                      onChange={(e) => setEditData({ ...editData, startDate: e.target.value })}
+                    />
+                  ) : (
+                    <p className="text-gray-900">{new Date(order.startDate).toLocaleDateString('zh-TW')}</p>
+                  )}
                 </div>
                 <div>
-                  <label className="text-sm font-medium text-gray-500">回程日期</label>
-                  <p className="text-gray-900">{new Date(order.endDate).toLocaleDateString('zh-TW')}</p>
+                  <Label className="text-sm font-medium text-gray-500">回程日期</Label>
+                  {isEditing ? (
+                    <Input
+                      type="date"
+                      value={editData.endDate || ""}
+                      onChange={(e) => setEditData({ ...editData, endDate: e.target.value })}
+                    />
+                  ) : (
+                    <p className="text-gray-900">{new Date(order.endDate).toLocaleDateString('zh-TW')}</p>
+                  )}
                 </div>
               </div>
             </CardContent>
@@ -243,20 +416,54 @@ export default function OrderDetailsPage() {
             <CardContent className="space-y-4">
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <label className="text-sm font-medium text-gray-500">成本價格</label>
-                  <p className="text-gray-900">{formatCurrency(order.costPrice)}</p>
+                  <Label className="text-sm font-medium text-gray-500">成本價格</Label>
+                  {isEditing ? (
+                    <Input
+                      type="number"
+                      min="0"
+                      value={editData.costPrice || ""}
+                      onChange={(e) => setEditData({ ...editData, costPrice: e.target.value })}
+                      placeholder="成本價格"
+                    />
+                  ) : (
+                    <p className="text-gray-900">{formatCurrency(order.costPrice)}</p>
+                  )}
                 </div>
                 <div>
-                  <label className="text-sm font-medium text-gray-500">售價</label>
-                  <p className="text-gray-900">{formatCurrency(order.sellingPrice)}</p>
+                  <Label className="text-sm font-medium text-gray-500">售價</Label>
+                  {isEditing ? (
+                    <Input
+                      type="number"
+                      min="0"
+                      value={editData.sellingPrice || ""}
+                      onChange={(e) => setEditData({ ...editData, sellingPrice: e.target.value })}
+                      placeholder="售價"
+                    />
+                  ) : (
+                    <p className="text-gray-900">{formatCurrency(order.sellingPrice)}</p>
+                  )}
                 </div>
                 <div>
-                  <label className="text-sm font-medium text-gray-500">利潤</label>
-                  <p className="text-green-600 font-semibold">{formatCurrency(order.profit)}</p>
+                  <Label className="text-sm font-medium text-gray-500">利潤</Label>
+                  {isEditing ? (
+                    <p className="text-green-600 font-semibold">
+                      {formatCurrency((parseFloat(editData.sellingPrice) || 0) - (parseFloat(editData.costPrice) || 0))}
+                    </p>
+                  ) : (
+                    <p className="text-green-600 font-semibold">{formatCurrency(order.profit)}</p>
+                  )}
                 </div>
                 <div>
-                  <label className="text-sm font-medium text-gray-500">利潤率</label>
-                  <p className="text-green-600 font-semibold">{order.profitMargin}%</p>
+                  <Label className="text-sm font-medium text-gray-500">利潤率</Label>
+                  {isEditing ? (
+                    <p className="text-green-600 font-semibold">
+                      {editData.sellingPrice && parseFloat(editData.sellingPrice) > 0 
+                        ? ((((parseFloat(editData.sellingPrice) || 0) - (parseFloat(editData.costPrice) || 0)) / parseFloat(editData.sellingPrice)) * 100).toFixed(2)
+                        : "0"}%
+                    </p>
+                  ) : (
+                    <p className="text-green-600 font-semibold">{order.profitMargin}%</p>
+                  )}
                 </div>
               </div>
             </CardContent>
@@ -270,26 +477,87 @@ export default function OrderDetailsPage() {
             <CardContent className="space-y-4">
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <label className="text-sm font-medium text-gray-500">狀態</label>
-                  <div className="mt-1">{getStatusBadge(order.status)}</div>
+                  <Label className="text-sm font-medium text-gray-500">狀態</Label>
+                  {isEditing ? (
+                    <Select
+                      value={editData.status || ""}
+                      onValueChange={(value) => setEditData({ ...editData, status: value })}
+                    >
+                      <SelectTrigger>
+                        <SelectValue placeholder="選擇狀態" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="待確認">待確認</SelectItem>
+                        <SelectItem value="已匯款">已匯款</SelectItem>
+                        <SelectItem value="已下單">已下單</SelectItem>
+                        <SelectItem value="已取消">已取消</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  ) : (
+                    <div className="mt-1">{getStatusBadge(order.status)}</div>
+                  )}
                 </div>
                 <div>
-                  <label className="text-sm font-medium text-gray-500">來源</label>
-                  <p className="text-gray-900">{order.source}</p>
+                  <Label className="text-sm font-medium text-gray-500">來源</Label>
+                  {isEditing ? (
+                    <Select
+                      value={editData.source || ""}
+                      onValueChange={(value) => setEditData({ ...editData, source: value })}
+                    >
+                      <SelectTrigger>
+                        <SelectValue placeholder="選擇來源" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="網路訂單">網路訂單</SelectItem>
+                        <SelectItem value="電話訂單">電話訂單</SelectItem>
+                        <SelectItem value="門市訂單">門市訂單</SelectItem>
+                        <SelectItem value="轉介紹">轉介紹</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  ) : (
+                    <p className="text-gray-900">{order.source}</p>
+                  )}
                 </div>
                 <div>
-                  <label className="text-sm font-medium text-gray-500">建立者</label>
-                  <p className="text-gray-900">{order.createdBy}</p>
+                  <Label className="text-sm font-medium text-gray-500">建立者</Label>
+                  {isEditing ? (
+                    <Input
+                      value={editData.createdBy || ""}
+                      onChange={(e) => setEditData({ ...editData, createdBy: e.target.value })}
+                      placeholder="建立者"
+                    />
+                  ) : (
+                    <p className="text-gray-900">{order.createdBy}</p>
+                  )}
                 </div>
                 <div>
-                  <label className="text-sm font-medium text-gray-500">地區</label>
-                  <p className="text-gray-900">{order.region || '-'}</p>
+                  <Label className="text-sm font-medium text-gray-500">地區</Label>
+                  {isEditing ? (
+                    <Input
+                      value={editData.region || ""}
+                      onChange={(e) => setEditData({ ...editData, region: e.target.value })}
+                      placeholder="地區"
+                    />
+                  ) : (
+                    <p className="text-gray-900">{order.region || '-'}</p>
+                  )}
                 </div>
                 <div>
-                  <label className="text-sm font-medium text-gray-500">建立日期</label>
+                  <Label className="text-sm font-medium text-gray-500">建立日期</Label>
                   <p className="text-gray-900">{new Date(order.createdAt).toLocaleDateString('zh-TW')}</p>
                 </div>
               </div>
+              {isEditing && (
+                <div>
+                  <Label className="text-sm font-medium text-gray-500">內部備註</Label>
+                  <Textarea
+                    value={editData.internalNotes || ""}
+                    onChange={(e) => setEditData({ ...editData, internalNotes: e.target.value })}
+                    placeholder="內部備註"
+                    rows={3}
+                  />
+                </div>
+              )}
             </CardContent>
           </Card>
         </div>
