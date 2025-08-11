@@ -53,31 +53,52 @@ export default function OrderPreview({ order }: OrderPreviewProps) {
 
   const exportJPGMutation = useMutation({
     mutationFn: async (orderId: string) => {
+      toast({
+        title: "正在生成 JPG...",
+        description: "請稍候，JPG 檔案生成中",
+      });
+      
       const response = await fetch(`/api/export/${orderId}/jpg`, {
         method: 'POST',
       });
-      if (!response.ok) throw new Error('Export failed');
+      
+      if (!response.ok) {
+        const errorText = await response.text();
+        throw new Error(`Export failed: ${response.status} - ${errorText}`);
+      }
+      
       return response.blob();
     },
     onSuccess: (blob, orderId) => {
+      // 檢查 blob 是否有效
+      if (!blob || blob.size === 0) {
+        throw new Error('Downloaded file is empty');
+      }
+      
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
       a.download = `confirmation-${orderId}.jpg`;
+      a.style.display = 'none';
       document.body.appendChild(a);
       a.click();
-      document.body.removeChild(a);
-      URL.revokeObjectURL(url);
+      
+      // 清理
+      setTimeout(() => {
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+      }, 100);
       
       toast({
         title: "JPG 下載成功",
-        description: "確認單已下載完成",
+        description: `確認單 ${orderId}.jpg 已下載完成`,
       });
     },
-    onError: () => {
+    onError: (error) => {
+      console.error('JPG export error:', error);
       toast({
-        title: "下載失敗",
-        description: "無法下載 JPG 檔案",
+        title: "JPG 下載失敗",
+        description: error instanceof Error ? error.message : "無法下載 JPG 檔案，請稍後再試",
         variant: "destructive",
       });
     },
@@ -208,7 +229,7 @@ export default function OrderPreview({ order }: OrderPreviewProps) {
                 disabled={exportJPGMutation.isPending}
               >
                 <Image className="h-4 w-4 mr-1" />
-                JPG
+                {exportJPGMutation.isPending ? "生成中..." : "JPG"}
               </Button>
               <Button
                 size="sm"
