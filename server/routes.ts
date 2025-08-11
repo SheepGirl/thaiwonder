@@ -146,7 +146,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       await page.setViewport({ width: 1200, height: 800 });
       
       // Wait for fonts to load
-      await page.waitForTimeout(500);
+      await new Promise(resolve => setTimeout(resolve, 500));
       
       const screenshot = await page.screenshot({ 
         type: 'jpeg', 
