@@ -50,10 +50,11 @@ export default function TripsPage() {
       setDialogOpen(false);
       form.reset();
     },
-    onError: () => {
+    onError: (error: any) => {
+      console.error("Create trip error:", error);
       toast({
         title: "建立失敗",
-        description: "無法建立行程，請稍後再試",
+        description: error?.message || "無法建立行程，請稍後再試",
         variant: "destructive",
       });
     },
@@ -74,10 +75,11 @@ export default function TripsPage() {
       setEditingTrip(null);
       form.reset();
     },
-    onError: () => {
+    onError: (error: any) => {
+      console.error("Update trip error:", error);
       toast({
         title: "更新失敗",
-        description: "無法更新行程，請稍後再試",
+        description: error?.message || "無法更新行程，請稍後再試",
         variant: "destructive",
       });
     },
@@ -105,9 +107,14 @@ export default function TripsPage() {
   });
 
   const onSubmit = (data: TripData) => {
+    console.log("Form data:", data);
+    console.log("Form errors:", form.formState.errors);
+    
     if (editingTrip) {
+      console.log("Updating trip:", editingTrip.id);
       updateTripMutation.mutate({ ...data, id: editingTrip.id });
     } else {
+      console.log("Creating new trip");
       createTripMutation.mutate(data);
     }
   };
