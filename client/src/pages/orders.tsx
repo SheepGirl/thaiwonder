@@ -172,13 +172,24 @@ export default function OrdersPage() {
   const handleEditDialog = (order: any) => {
     setEditingOrder({
       id: order.id,
-      status: order.status,
+      customerName: order.customerName || '',
+      customerPhone: order.customerPhone || '',
+      customerEmail: order.customerEmail || '',
+      passengerCount: order.passengerCount || 1,
+      tripName: order.tripName || '',
+      tripCode: order.tripCode || '',
+      startDate: order.startDate || '',
+      endDate: order.endDate || '',
+      costPrice: order.costPrice || '',
+      sellingPrice: order.sellingPrice || '',
+      status: order.status || '待確認',
       region: order.region || '',
       source: order.source || '',
-      terms: order.terms || '',
-      notes: order.notes || '',
+      createdBy: order.createdBy || '',
       customerNotes: order.customerNotes || '',
-      internalNotes: order.internalNotes || ''
+      internalNotes: order.internalNotes || '',
+      cancellationPolicy: order.cancellationPolicy || '',
+      importantNotes: order.importantNotes || ''
     });
     setIsEditDialogOpen(true);
   };

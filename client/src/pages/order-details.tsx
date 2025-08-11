@@ -13,14 +13,7 @@ export default function OrderDetailsPage() {
   const { toast } = useToast();
 
   const { data: order, isLoading } = useQuery<any>({
-    queryKey: ["/api/orders", id],
-    queryFn: async () => {
-      const response = await fetch(`/api/orders/${id}`);
-      if (!response.ok) {
-        throw new Error('Order not found');
-      }
-      return response.json();
-    },
+    queryKey: [`/api/orders/${id}`],
   });
 
   const handleExport = async (format: 'pdf' | 'jpg' | 'quote') => {
