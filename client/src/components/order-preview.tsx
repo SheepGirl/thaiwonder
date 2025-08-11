@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useMutation } from "@tanstack/react-query";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import { FileText, Image, Mail, Table, Plus, Download } from "lucide-react";
 import { apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
@@ -13,6 +13,11 @@ interface OrderPreviewProps {
 
 export default function OrderPreview({ order }: OrderPreviewProps) {
   const { toast } = useToast();
+
+  // 獲取系統設定
+  const { data: settings } = useQuery<any>({
+    queryKey: ["/api/settings"],
+  });
 
   const exportPDFMutation = useMutation({
     mutationFn: async (orderId: string) => {
@@ -223,17 +228,22 @@ export default function OrderPreview({ order }: OrderPreviewProps) {
               {/* Company Header */}
               <div className="flex items-center justify-between mb-6 border-b pb-4">
                 <div className="flex items-center space-x-3">
-                  <div className="w-8 h-8 bg-primary-500 rounded flex items-center justify-center">
-                    <span className="text-white text-lg">✈</span>
-                  </div>
+                  {settings?.companyLogo ? (
+                    <img src={settings.companyLogo} alt="公司標誌" className="w-12 h-12 object-contain" />
+                  ) : (
+                    <div className="w-8 h-8 bg-primary-500 rounded flex items-center justify-center">
+                      <span className="text-white text-lg">✈</span>
+                    </div>
+                  )}
                   <div>
-                    <h3 className="text-xl font-bold text-gray-900">極致旅行社</h3>
-                    <p className="text-sm text-gray-600">Excellence Travel Agency</p>
+                    <h3 className="text-xl font-bold text-gray-900">{settings?.companyName || "緣點旅行社股份有限公司"}</h3>
+                    <p className="text-sm text-gray-600">{settings?.companyAddress || "台北市中正區北平東路24號6樓之7"}</p>
                   </div>
                 </div>
                 <div className="text-right text-sm text-gray-600">
-                  <p>交觀甲 12345 號</p>
-                  <p>品保北 54321 號</p>
+                  <p>{settings?.licenseNumber || "交觀甲841800"}</p>
+                  <p>{settings?.insuranceNumber || "品保北2543"}</p>
+                  {settings?.companyEmail && <p>{settings.companyEmail}</p>}
                 </div>
               </div>
 
@@ -277,19 +287,35 @@ export default function OrderPreview({ order }: OrderPreviewProps) {
                     <span>{formatCurrency((parseFloat(order.sellingPrice) / order.passengerCount).toString())}</span>
                   </div>
                   <div className="flex justify-between">
-                    <span>人數</span>
+                    <span>旅客人數</span>
                     <span>{order.passengerCount}人</span>
                   </div>
-                  <div className="flex justify-between font-semibold text-lg border-t pt-2">
-                    <span>總金額</span>
-                    <span className="text-primary-600">{formatCurrency(order.sellingPrice)}</span>
+                  <div className="border-t pt-2 mt-2">
+                    <div className="flex justify-between font-semibold text-lg">
+                      <span>總金額</span>
+                      <span className="text-green-600">{formatCurrency(order.sellingPrice)}</span>
+                    </div>
                   </div>
                 </div>
+                
+                {/* 備註資訊 */}
+                {(order.customerNotes || order.cancellationPolicy || order.importantNotes) && (
+                  <div className="mt-4 pt-4 border-t">
+                    <h4 className="font-semibold text-gray-900 mb-2">重要資訊</h4>
+                    <div className="text-xs space-y-1 text-gray-600">
+                      {order.customerNotes && <p><span className="font-medium">備註:</span> {order.customerNotes}</p>}
+                      {order.cancellationPolicy && <p><span className="font-medium">取消政策:</span> {order.cancellationPolicy}</p>}
+                      {order.importantNotes && <p><span className="font-medium">注意事項:</span> {order.importantNotes}</p>}
+                    </div>
+                  </div>
+                )}
               </div>
 
               {/* Footer */}
               <div className="mt-8 pt-4 border-t text-center text-xs text-gray-500">
                 <p>此確認單由系統自動產生，如有疑問請聯繫客服</p>
+                {settings?.companyPhone && <p>服務專線: {settings.companyPhone}</p>}
+                {settings?.companyEmail && <p>電子郵件: {settings.companyEmail}</p>}
                 <p className="mt-1">產生時間: {new Date().toLocaleString('zh-TW')}</p>
               </div>
             </div>
