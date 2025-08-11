@@ -79,9 +79,41 @@ export default function SheetToolPage() {
         
         if (table) {
           const tableRows = table.querySelectorAll('tr');
-          rows = Array.from(tableRows).map(row => {
+          rows = [];
+          
+          // 處理合併儲存格的表格
+          const maxCols = Math.max(...Array.from(tableRows).map(row => {
             const cells = row.querySelectorAll('td, th');
-            return Array.from(cells).map(cell => cell.textContent?.trim() || '');
+            let colCount = 0;
+            cells.forEach(cell => {
+              colCount += parseInt(cell.getAttribute('colspan') || '1');
+            });
+            return colCount;
+          }));
+          
+          tableRows.forEach(row => {
+            const cells = row.querySelectorAll('td, th');
+            const rowData: string[] = [];
+            
+            cells.forEach(cell => {
+              const text = cell.textContent?.trim() || '';
+              const colspan = parseInt(cell.getAttribute('colspan') || '1');
+              
+              // 添加主儲存格內容
+              rowData.push(text);
+              
+              // 為合併的儲存格添加空白欄位
+              for (let i = 1; i < colspan; i++) {
+                rowData.push('');
+              }
+            });
+            
+            // 確保每行都有相同的欄位數
+            while (rowData.length < maxCols) {
+              rowData.push('');
+            }
+            
+            rows.push(rowData);
           });
         } else {
           throw new Error('無效的HTML表格格式');
