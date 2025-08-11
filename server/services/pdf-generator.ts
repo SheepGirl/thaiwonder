@@ -275,9 +275,13 @@ class PDFGenerator {
     `;
   }
 
-  async generatePDF(order: Order, settings?: SystemSettings): Promise<Buffer> {
-    const browser = await puppeteer.launch({
+  private async getOptimizedBrowser() {
+    // Use Replit's Nix store Chromium path directly
+    const executablePath = '/nix/store/zi4f80l169xlmivz8vja8wlphq74qqk0-chromium-125.0.6422.141/bin/chromium-browser';
+
+    return await puppeteer.launch({
       headless: true,
+      timeout: 30000,
       args: [
         '--no-sandbox',
         '--disable-setuid-sandbox',
@@ -286,16 +290,25 @@ class PDFGenerator {
         '--no-first-run',
         '--no-zygote',
         '--single-process',
-        '--disable-gpu'
+        '--disable-gpu',
+        '--disable-extensions',
+        '--memory-pressure-off'
       ],
-      executablePath: '/nix/store/zi4f80l169xlmivz8vja8wlphq74qqk0-chromium-125.0.6422.141/bin/chromium-browser'
+      executablePath
     });
+  }
+
+  async generatePDF(order: Order, settings?: SystemSettings): Promise<Buffer> {
+    const browser = await this.getOptimizedBrowser();
 
     try {
       const page = await browser.newPage();
       const html = await this.generateHTML(order, settings, false);
       
-      await page.setContent(html, { waitUntil: 'networkidle0' });
+      await page.setContent(html, { 
+        waitUntil: 'domcontentloaded',
+        timeout: 15000 
+      });
       
       const pdfBuffer = await page.pdf({
         format: 'A4',
@@ -315,32 +328,23 @@ class PDFGenerator {
   }
 
   async generateJPG(order: Order, settings?: SystemSettings): Promise<Buffer> {
-    const browser = await puppeteer.launch({
-      headless: true,
-      args: [
-        '--no-sandbox',
-        '--disable-setuid-sandbox',
-        '--disable-dev-shm-usage',
-        '--disable-accelerated-2d-canvas',
-        '--no-first-run',
-        '--no-zygote',
-        '--single-process',
-        '--disable-gpu'
-      ],
-      executablePath: '/nix/store/zi4f80l169xlmivz8vja8wlphq74qqk0-chromium-125.0.6422.141/bin/chromium-browser'
-    });
+    const browser = await this.getOptimizedBrowser();
 
     try {
       const page = await browser.newPage();
       const html = await this.generateHTML(order, settings, false);
       
-      await page.setContent(html, { waitUntil: 'networkidle0' });
+      await page.setContent(html, { 
+        waitUntil: 'domcontentloaded',
+        timeout: 15000 
+      });
       await page.setViewport({ width: 800, height: 1200 });
       
       const screenshot = await page.screenshot({
         type: 'jpeg',
-        quality: 90,
-        fullPage: true
+        quality: 85,
+        fullPage: true,
+        optimizeForSpeed: true
       });
 
       return Buffer.from(screenshot);
@@ -350,26 +354,16 @@ class PDFGenerator {
   }
 
   async generateQuote(order: Order, settings?: SystemSettings): Promise<Buffer> {
-    const browser = await puppeteer.launch({
-      headless: true,
-      args: [
-        '--no-sandbox',
-        '--disable-setuid-sandbox',
-        '--disable-dev-shm-usage',
-        '--disable-accelerated-2d-canvas',
-        '--no-first-run',
-        '--no-zygote',
-        '--single-process',
-        '--disable-gpu'
-      ],
-      executablePath: '/nix/store/zi4f80l169xlmivz8vja8wlphq74qqk0-chromium-125.0.6422.141/bin/chromium-browser'
-    });
+    const browser = await this.getOptimizedBrowser();
 
     try {
       const page = await browser.newPage();
       const html = await this.generateHTML(order, settings, true);
       
-      await page.setContent(html, { waitUntil: 'networkidle0' });
+      await page.setContent(html, { 
+        waitUntil: 'domcontentloaded',
+        timeout: 15000 
+      });
       
       const pdfBuffer = await page.pdf({
         format: 'A4',

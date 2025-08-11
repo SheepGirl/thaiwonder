@@ -122,8 +122,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
         </html>
       `;
 
+      // Use Replit's Nix store Chromium path directly for better reliability
+      const executablePath = '/nix/store/zi4f80l169xlmivz8vja8wlphq74qqk0-chromium-125.0.6422.141/bin/chromium-browser';
+
       const browser = await puppeteer.launch({ 
-        headless: true,
+        headless: true, // Use headless mode for better performance
+        timeout: 30000, // 30 second timeout
         args: [
           '--no-sandbox', 
           '--disable-setuid-sandbox',
@@ -133,43 +137,52 @@ export async function registerRoutes(app: Express): Promise<Server> {
           '--no-zygote',
           '--single-process',
           '--disable-gpu',
-          '--font-render-hinting=none',
-          '--disable-font-subpixel-positioning'
+          '--disable-extensions',
+          '--disable-background-timer-throttling',
+          '--disable-backgrounding-occluded-windows',
+          '--disable-renderer-backgrounding',
+          '--disable-features=TranslateUI',
+          '--disable-ipc-flooding-protection',
+          '--memory-pressure-off',
+          '--max_old_space_size=4096'
         ],
-        executablePath: '/nix/store/zi4f80l169xlmivz8vja8wlphq74qqk0-chromium-125.0.6422.141/bin/chromium-browser'
+        executablePath
       });
-      const page = await browser.newPage();
-      
-      // Set language and encoding
-      await page.setExtraHTTPHeaders({
-        'Accept-Language': 'zh-TW,zh;q=0.9,en;q=0.8'
-      });
-      
-      await page.setContent(html, { waitUntil: 'networkidle0' });
-      await page.setViewport({ width: 1200, height: 800 });
-      
-      // Wait for fonts and CSS to load properly
-      await new Promise(resolve => setTimeout(resolve, 1000));
-      
-      // Ensure all elements are rendered
-      await page.waitForFunction(() => {
-        const logo = document.querySelector('.logo');
-        const header = document.querySelector('.header');
-        return logo && header && window.getComputedStyle && window.getComputedStyle(logo).display !== 'none';
-      });
-      
-      const screenshot = await page.screenshot({ 
-        type: 'jpeg', 
-        quality: 95,
-        fullPage: true,
-        optimizeForSpeed: false
-      });
-      
-      await browser.close();
-      
-      res.setHeader('Content-Type', 'image/jpeg');
-      res.setHeader('Content-Disposition', 'attachment; filename=sheet-export.jpg');
-      res.send(Buffer.from(screenshot));
+
+      try {
+        const page = await browser.newPage();
+        
+        // Optimize page settings for faster rendering
+        await page.setViewport({ 
+          width: 1200, 
+          height: 800,
+          deviceScaleFactor: 1
+        });
+        
+        // Set content with optimized wait strategy
+        await page.setContent(html, { 
+          waitUntil: 'domcontentloaded', // Faster than networkidle0
+          timeout: 15000
+        });
+        
+        // Minimal wait for CSS to apply (reduced from 1000ms)
+        await new Promise(resolve => setTimeout(resolve, 300));
+        
+        // Quick screenshot with optimized settings
+        const screenshot = await page.screenshot({ 
+          type: 'jpeg', 
+          quality: 85, // Reduced quality for faster processing
+          fullPage: true,
+          optimizeForSpeed: true // Enable speed optimization
+        });
+
+        res.setHeader('Content-Type', 'image/jpeg');
+        res.setHeader('Content-Disposition', 'attachment; filename=sheet-export.jpg');
+        res.send(Buffer.from(screenshot));
+      } finally {
+        // Ensure browser closes even if screenshot fails
+        await browser.close();
+      }
     } catch (error) {
       console.error('Sheet JPG export error:', error);
       res.status(500).json({ message: "JPG 導出失敗" });
