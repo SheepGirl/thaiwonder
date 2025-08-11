@@ -49,12 +49,12 @@ export class MemStorage implements IStorage {
     // Initialize with default system settings
     this.systemSettings = {
       id: "default",
-      companyName: "泰玩客旅行社",
-      companyPhone: "(02) 1234-5678",
-      companyEmail: "info@thai-player.com",
-      companyAddress: "台北市信義區信義路五段7號",
-      licenseNumber: "交觀甲 12345 號",
-      insuranceNumber: "品保北 54321 號",
+      companyName: "緣點旅行社股份有限公司",
+      companyPhone: "",
+      companyEmail: "info@thaiwonder.tw",
+      companyAddress: "台北市中正區北平東路24號6樓之7",
+      licenseNumber: "交觀甲841800",
+      insuranceNumber: "品保北2543",
       companyLogo: null,
       updatedAt: new Date(),
     };
