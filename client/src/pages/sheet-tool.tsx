@@ -181,22 +181,34 @@ export default function SheetToolPage() {
     }
 
     setIsProcessing(true);
+    
+    // 顯示進度提示
+    toast({
+      title: "正在生成 JPG...",
+      description: "請稍候，表格圖片生成中",
+    });
+
     try {
       const response = await fetch('/api/export/sheet/jpg', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json; charset=utf-8',
-          'Accept': 'image/jpeg',
         },
         body: JSON.stringify({ tableData }),
       });
 
       if (!response.ok) {
-        const errorData = await response.json().catch(() => ({}));
-        throw new Error(errorData.error || 'Export failed');
+        const errorText = await response.text();
+        throw new Error(`Export failed: ${response.status} - ${errorText}`);
       }
 
       const blob = await response.blob();
+      
+      // 檢查 blob 是否有效
+      if (!blob || blob.size === 0) {
+        throw new Error('Downloaded file is empty');
+      }
+      
       const url = window.URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.style.display = 'none';
@@ -204,18 +216,22 @@ export default function SheetToolPage() {
       a.download = `sheet-export-${Date.now()}.jpg`;
       document.body.appendChild(a);
       a.click();
-      window.URL.revokeObjectURL(url);
-      document.body.removeChild(a);
+      
+      // 清理
+      setTimeout(() => {
+        window.URL.revokeObjectURL(url);
+        document.body.removeChild(a);
+      }, 100);
 
       toast({
-        title: "成功",
-        description: "JPG 檔案已下載",
+        title: "JPG 下載成功",
+        description: `表格圖片 sheet-export-${Date.now()}.jpg 已下載完成`,
       });
     } catch (error: any) {
       console.error('JPG export error:', error);
       toast({
-        title: "錯誤",
-        description: error?.message || "JPG 導出失敗",
+        title: "JPG 下載失敗",
+        description: error?.message || "無法下載 JPG 檔案，請稍後再試",
         variant: "destructive",
       });
     } finally {
