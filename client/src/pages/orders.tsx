@@ -169,6 +169,20 @@ export default function OrdersPage() {
     updateOrderMutation.mutate({ orderId, data: { status: newStatus } });
   };
 
+  const handleEditDialog = (order: any) => {
+    setEditingOrder({
+      id: order.id,
+      status: order.status,
+      region: order.region || '',
+      source: order.source || '',
+      terms: order.terms || '',
+      notes: order.notes || '',
+      customerNotes: order.customerNotes || '',
+      internalNotes: order.internalNotes || ''
+    });
+    setIsEditDialogOpen(true);
+  };
+
   const getStatusVariant = (status: string) => {
     switch (status) {
       case "待確認":
@@ -210,8 +224,8 @@ export default function OrdersPage() {
     return matchesSearch && matchesStatus && matchesRegion && matchesSource;
   });
 
-  const uniqueRegions = [...new Set(orders.map((order: any) => order.region).filter(Boolean))];
-  const uniqueSources = [...new Set(orders.map((order: any) => order.source).filter(Boolean))];
+  const uniqueRegions = Array.from(new Set(orders.map((order: any) => order.region).filter(Boolean)));
+  const uniqueSources = Array.from(new Set(orders.map((order: any) => order.source).filter(Boolean)));
 
   if (isLoading) {
     return (
@@ -381,6 +395,7 @@ export default function OrdersPage() {
                             <SelectItem value="待確認">待確認</SelectItem>
                             <SelectItem value="已匯款">已匯款</SelectItem>
                             <SelectItem value="已下單">已下單</SelectItem>
+                            <SelectItem value="已取消">已取消</SelectItem>
                           </SelectContent>
                         </Select>
                       </TableCell>

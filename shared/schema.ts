@@ -19,6 +19,8 @@ export const orders = pgTable("orders", {
   profit: decimal("profit", { precision: 10, scale: 2 }).notNull(),
   profitMargin: decimal("profit_margin", { precision: 5, scale: 2 }).notNull(),
   status: text("status").notNull().default("待確認"),
+  terms: text("terms").default(""),
+  notes: text("notes").default(""),
   source: text("source").notNull().default("網站"),
   createdBy: text("created_by").notNull().default("系統"),
   region: text("region"),

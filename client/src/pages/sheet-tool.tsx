@@ -44,10 +44,15 @@ export default function SheetToolPage() {
         } else {
           throw new Error('無效的HTML表格格式');
         }
-      } else {
-        // 解析TAB分隔的資料
+      } else if (sheetData.includes('\t')) {
+        // 解析TAB分隔的資料（Excel複製）
         rows = sheetData.trim().split('\n').map(row => 
           row.split('\t').map(cell => cell.trim())
+        );
+      } else {
+        // 解析一般分隔符號
+        rows = sheetData.trim().split('\n').map(row => 
+          row.split(/[,\s]+/).map(cell => cell.trim())
         );
       }
       
