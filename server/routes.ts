@@ -46,14 +46,17 @@ export async function registerRoutes(app: Express): Promise<Server> {
             .logo {
               width: 48px;
               height: 48px;
-              background: #3b82f6;
+              background: linear-gradient(135deg, #3b82f6 0%, #1d4ed8 100%);
               border-radius: 8px;
               display: flex;
               align-items: center;
               justify-content: center;
               color: white;
               font-size: 24px;
+              font-weight: bold;
               margin-right: 16px;
+              box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+              flex-shrink: 0;
             }
             .company-info h1 {
               margin: 0;
@@ -145,8 +148,15 @@ export async function registerRoutes(app: Express): Promise<Server> {
       await page.setContent(html, { waitUntil: 'networkidle0' });
       await page.setViewport({ width: 1200, height: 800 });
       
-      // Wait for fonts to load
-      await new Promise(resolve => setTimeout(resolve, 500));
+      // Wait for fonts and CSS to load properly
+      await new Promise(resolve => setTimeout(resolve, 1000));
+      
+      // Ensure all elements are rendered
+      await page.waitForFunction(() => {
+        const logo = document.querySelector('.logo');
+        const header = document.querySelector('.header');
+        return logo && header && window.getComputedStyle && window.getComputedStyle(logo).display !== 'none';
+      });
       
       const screenshot = await page.screenshot({ 
         type: 'jpeg', 
@@ -485,7 +495,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         '建立者': order.createdBy,
         '地區': order.region,
         '客戶備註': order.customerNotes,
-        '建立日期': new Date(order.createdAt).toLocaleDateString('zh-TW'),
+        '建立日期': order.createdAt ? new Date(order.createdAt).toLocaleDateString('zh-TW') : '',
       }));
 
       const worksheet = xlsx.utils.json_to_sheet(worksheetData);
