@@ -15,6 +15,48 @@ export default function SheetToolPage() {
   const [isProcessing, setIsProcessing] = useState(false);
   const { toast } = useToast();
 
+  const handlePaste = async (e: React.ClipboardEvent) => {
+    e.preventDefault();
+    
+    try {
+      const items = e.clipboardData.items;
+      let pastedData = '';
+      
+      // 優先處理HTML格式（保持表格結構）
+      for (let i = 0; i < items.length; i++) {
+        const item = items[i];
+        if (item.type === 'text/html') {
+          const html = await new Promise<string>((resolve) => {
+            item.getAsString(resolve);
+          });
+          pastedData = html;
+          break;
+        }
+      }
+      
+      // 如果沒有HTML格式，使用純文字
+      if (!pastedData) {
+        pastedData = e.clipboardData.getData('text/plain');
+      }
+      
+      setSheetData(pastedData);
+      
+      // 自動解析貼上的資料
+      setTimeout(() => {
+        if (pastedData.trim()) {
+          parseSheetData();
+        }
+      }, 100);
+      
+    } catch (error) {
+      toast({
+        title: "貼上失敗",
+        description: "無法讀取剪貼簿內容",
+        variant: "destructive",
+      });
+    }
+  };
+
   const parseSheetData = () => {
     if (!sheetData.trim()) {
       toast({
@@ -45,27 +87,52 @@ export default function SheetToolPage() {
           throw new Error('無效的HTML表格格式');
         }
       } else if (sheetData.includes('\t')) {
-        // 解析TAB分隔的資料（Excel複製）
+        // 解析TAB分隔的資料（Google試算表/Excel複製）
         rows = sheetData.trim().split('\n').map(row => 
           row.split('\t').map(cell => cell.trim())
         );
+      } else if (sheetData.includes(',')) {
+        // 解析CSV格式
+        rows = sheetData.trim().split('\n').map(row => {
+          // 處理CSV中的引號和逗號
+          const cells: string[] = [];
+          let currentCell = '';
+          let inQuotes = false;
+          
+          for (let i = 0; i < row.length; i++) {
+            const char = row[i];
+            if (char === '"') {
+              inQuotes = !inQuotes;
+            } else if (char === ',' && !inQuotes) {
+              cells.push(currentCell.trim());
+              currentCell = '';
+            } else {
+              currentCell += char;
+            }
+          }
+          cells.push(currentCell.trim());
+          return cells;
+        });
       } else {
-        // 解析一般分隔符號
+        // 解析空格分隔的資料
         rows = sheetData.trim().split('\n').map(row => 
-          row.split(/[,\s]+/).map(cell => cell.trim())
+          row.split(/\s+/).map(cell => cell.trim()).filter(cell => cell.length > 0)
         );
       }
+      
+      // 過濾空行
+      rows = rows.filter(row => row.some(cell => cell.length > 0));
       
       setTableData(rows);
       
       toast({
         title: "成功",
-        description: "試算表資料已解析完成",
+        description: `試算表資料已解析完成 (${rows.length} 行 x ${rows[0]?.length || 0} 欄)`,
       });
     } catch (error) {
       toast({
         title: "錯誤",
-        description: "無法解析試算表資料",
+        description: "無法解析試算表資料，請檢查格式是否正確",
         variant: "destructive",
       });
     }
@@ -158,7 +225,7 @@ export default function SheetToolPage() {
         <div className="max-w-6xl mx-auto">
           <div className="mb-6">
             <h1 className="text-2xl font-bold text-gray-900">試算表工具</h1>
-            <p className="text-gray-600">輸入 Google 試算表資料並導出為 JPG 或 Excel</p>
+            <p className="text-gray-600">直接從 Google 試算表複製貼上資料，支援表格格式並導出為 JPG 或 Excel</p>
           </div>
 
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
@@ -188,14 +255,15 @@ export default function SheetToolPage() {
                   <Label htmlFor="sheetData">試算表資料</Label>
                   <Textarea
                     id="sheetData"
-                    placeholder="請從 Google 試算表複製資料後貼上，支援 TAB 分隔格式或 HTML 表格..."
+                    placeholder="請從 Google 試算表選取資料後直接複製貼上（Ctrl+C → Ctrl+V）..."
                     value={sheetData}
                     onChange={(e) => setSheetData(e.target.value)}
+                    onPaste={handlePaste}
                     rows={12}
                     className="font-mono text-sm"
                   />
                   <p className="text-sm text-gray-500 mt-1">
-                    支援：1) Google 試算表複製貼上 2) HTML 表格格式
+                    支援格式：1) Google 試算表直接貼上 2) Excel 表格 3) CSV 格式 4) HTML 表格
                   </p>
                 </div>
 
@@ -280,18 +348,18 @@ export default function SheetToolPage() {
             <CardContent>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
                 <div>
-                  <h4 className="font-semibold mb-2">步驟 1: 複製資料</h4>
+                  <h4 className="font-semibold mb-2">步驟 1: 複製 Google 試算表資料</h4>
                   <ul className="space-y-1 text-gray-600">
                     <li>• 開啟 Google 試算表</li>
                     <li>• 選取要導出的資料範圍</li>
-                    <li>• 按 Ctrl+C 複製資料</li>
+                    <li>• 按 Ctrl+C 複製（保持表格格式）</li>
                   </ul>
                 </div>
                 <div>
                   <h4 className="font-semibold mb-2">步驟 2: 貼上並導出</h4>
                   <ul className="space-y-1 text-gray-600">
-                    <li>• 將資料貼上到左側輸入框</li>
-                    <li>• 點擊「解析資料」按鈕</li>
+                    <li>• 在左側輸入框按 Ctrl+V 直接貼上</li>
+                    <li>• 系統會自動解析表格格式</li>
                     <li>• 選擇 JPG 或 Excel 格式導出</li>
                   </ul>
                 </div>
