@@ -27,7 +27,7 @@ export default function OrderTable({ onOrderSelect, onOrderEdit }: OrderTablePro
 
   const deleteOrderMutation = useMutation({
     mutationFn: async (orderId: string) => {
-      const response = await apiRequest("DELETE", `/api/orders/${orderId}`);
+      const response = await apiRequest(`/api/orders/${orderId}`, "DELETE");
       return response.json();
     },
     onSuccess: () => {

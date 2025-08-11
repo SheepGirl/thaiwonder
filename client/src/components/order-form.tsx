@@ -66,7 +66,7 @@ export default function OrderForm({ onOrderCreated }: OrderFormProps) {
   // Create order mutation
   const createOrderMutation = useMutation({
     mutationFn: async (data: OrderFormData) => {
-      const response = await apiRequest("POST", "/api/orders", data);
+      const response = await apiRequest("/api/orders", "POST", data);
       return response.json();
     },
     onSuccess: (order) => {
@@ -91,7 +91,7 @@ export default function OrderForm({ onOrderCreated }: OrderFormProps) {
   // FolderSync Google Sheets mutation
   const syncMutation = useMutation({
     mutationFn: async () => {
-      const response = await apiRequest("POST", "/api/sync/google-sheets");
+      const response = await apiRequest("/api/sync/google-sheets", "POST");
       return response.json();
     },
     onSuccess: (result) => {
@@ -368,6 +368,7 @@ export default function OrderForm({ onOrderCreated }: OrderFormProps) {
                       <FormControl>
                         <textarea
                           {...field}
+                          value={field.value || ""}
                           className="min-h-[100px] px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent resize-none w-full"
                           placeholder="客戶特殊需求或注意事項..."
                         />
@@ -385,6 +386,7 @@ export default function OrderForm({ onOrderCreated }: OrderFormProps) {
                       <FormControl>
                         <textarea
                           {...field}
+                          value={field.value || ""}
                           className="min-h-[100px] px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent resize-none w-full"
                           placeholder="內部作業注意事項..."
                         />

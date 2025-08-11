@@ -62,12 +62,12 @@ export const sheetsSync = pgTable("sheets_sync", {
 // System settings
 export const systemSettings = pgTable("system_settings", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
-  companyName: text("company_name").notNull().default("泰玩客旅行社"),
-  companyPhone: text("company_phone").notNull().default("(02) 1234-5678"),
-  companyEmail: text("company_email").notNull().default("info@thai-player.com"),
-  companyAddress: text("company_address").notNull().default("台北市信義區信義路五段7號"),
-  licenseNumber: text("license_number").notNull().default("交觀甲 12345 號"),
-  insuranceNumber: text("insurance_number").notNull().default("品保北 54321 號"),
+  companyName: text("company_name").notNull().default("緣點旅行社股份有限公司"),
+  companyPhone: text("company_phone").notNull().default(""),
+  companyEmail: text("company_email").notNull().default("info@thaiwonder.tw"),
+  companyAddress: text("company_address").notNull().default("台北市中正區北平東路24號6樓之7"),
+  licenseNumber: text("license_number").notNull().default("交觀甲841800"),
+  insuranceNumber: text("insurance_number").notNull().default("品保北2543"),
   companyLogo: text("company_logo"),
   updatedAt: timestamp("updated_at").defaultNow(),
 });
