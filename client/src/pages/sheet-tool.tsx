@@ -192,7 +192,8 @@ export default function SheetToolPage() {
       });
 
       if (!response.ok) {
-        throw new Error('Export failed');
+        const errorData = await response.json().catch(() => ({}));
+        throw new Error(errorData.error || 'Export failed');
       }
 
       const blob = await response.blob();
@@ -210,10 +211,11 @@ export default function SheetToolPage() {
         title: "成功",
         description: "JPG 檔案已下載",
       });
-    } catch (error) {
+    } catch (error: any) {
+      console.error('JPG export error:', error);
       toast({
         title: "錯誤",
-        description: "JPG 導出失敗",
+        description: error?.message || "JPG 導出失敗",
         variant: "destructive",
       });
     } finally {

@@ -122,8 +122,33 @@ export async function registerRoutes(app: Express): Promise<Server> {
         </html>
       `;
 
-      // Use Replit's Nix store Chromium path directly for better reliability
-      const executablePath = '/nix/store/zi4f80l169xlmivz8vja8wlphq74qqk0-chromium-125.0.6422.141/bin/chromium-browser';
+      // Dynamic Chromium path detection for better deployment compatibility
+      let executablePath: string;
+      try {
+        // First try the known working path
+        const knownPath = '/nix/store/zi4f80l169xlmivz8vja8wlphq74qqk0-chromium-125.0.6422.141/bin/chromium-browser';
+        if (require('fs').existsSync(knownPath)) {
+          executablePath = knownPath;
+        } else {
+          // Fallback to puppeteer's default detection
+          executablePath = puppeteer.executablePath();
+        }
+      } catch (error) {
+        console.log("Chromium path detection failed:", error);
+        // Final fallback - try common paths
+        const fallbackPaths = [
+          '/nix/store/zi4f80l169xlmivz8vja8wlphq74qqk0-chromium-125.0.6422.141/bin/chromium',
+          '/usr/bin/chromium-browser',
+          '/usr/bin/google-chrome'
+        ];
+        executablePath = fallbackPaths.find(path => {
+          try {
+            return require('fs').existsSync(path);
+          } catch {
+            return false;
+          }
+        }) || '/nix/store/zi4f80l169xlmivz8vja8wlphq74qqk0-chromium-125.0.6422.141/bin/chromium-browser';
+      }
 
       const browser = await puppeteer.launch({ 
         headless: true, // Use headless mode for better performance
@@ -183,9 +208,17 @@ export async function registerRoutes(app: Express): Promise<Server> {
         // Ensure browser closes even if screenshot fails
         await browser.close();
       }
-    } catch (error) {
+    } catch (error: any) {
       console.error('Sheet JPG export error:', error);
-      res.status(500).json({ message: "JPG 導出失敗" });
+      console.error('Error details:', {
+        message: error?.message,
+        stack: error?.stack,
+        executablePath: executablePath || 'unknown'
+      });
+      res.status(500).json({ 
+        message: "JPG 導出失敗", 
+        error: process.env.NODE_ENV === 'development' ? error?.message : undefined 
+      });
     }
   });
   
