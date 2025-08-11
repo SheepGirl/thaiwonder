@@ -36,8 +36,8 @@ export default function EnhancedOrderForm({ onOrderCreated }: EnhancedOrderFormP
       tripCode: "",
       startDate: "",
       endDate: "",
-      costPrice: "",
-      sellingPrice: "",
+      costPrice: "0",
+      sellingPrice: "0",
       customerNotes: "",
       source: "網路訂單",
       createdBy: "",
@@ -56,7 +56,7 @@ export default function EnhancedOrderForm({ onOrderCreated }: EnhancedOrderFormP
       const response = await apiRequest("/api/orders", "POST", data);
       return response;
     },
-    onSuccess: (order) => {
+    onSuccess: (order: any) => {
       toast({
         title: "訂單建立成功",
         description: `訂單編號: ${order.id}`,
@@ -220,7 +220,7 @@ export default function EnhancedOrderForm({ onOrderCreated }: EnhancedOrderFormP
                     <FormItem>
                       <FormLabel>地區</FormLabel>
                       <FormControl>
-                        <Input placeholder="請輸入目的地區" {...field} />
+                        <Input placeholder="請輸入目的地區" {...field} value={field.value || ""} />
                       </FormControl>
                       <FormMessage />
                     </FormItem>
@@ -402,7 +402,8 @@ export default function EnhancedOrderForm({ onOrderCreated }: EnhancedOrderFormP
                       <Textarea 
                         placeholder="請輸入客戶特殊需求或備註" 
                         rows={3}
-                        {...field} 
+                        {...field}
+                        value={field.value || ""}
                       />
                     </FormControl>
                     <FormMessage />

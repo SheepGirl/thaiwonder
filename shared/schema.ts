@@ -14,10 +14,10 @@ export const orders = pgTable("orders", {
   tripCode: text("trip_code").notNull(),
   startDate: text("start_date").notNull(),
   endDate: text("end_date").notNull(),
-  costPrice: decimal("cost_price", { precision: 10, scale: 2 }).notNull(),
-  sellingPrice: decimal("selling_price", { precision: 10, scale: 2 }).notNull(),
-  profit: decimal("profit", { precision: 10, scale: 2 }).notNull(),
-  profitMargin: decimal("profit_margin", { precision: 5, scale: 2 }).notNull(),
+  costPrice: text("cost_price").notNull(),
+  sellingPrice: text("selling_price").notNull(),
+  profit: text("profit").notNull(),
+  profitMargin: text("profit_margin").notNull(),
   status: text("status").notNull().default("待確認"),
   terms: text("terms").default(""),
   notes: text("notes").default(""),
@@ -37,7 +37,7 @@ export const trips = pgTable("trips", {
   id: varchar("id").primaryKey(),
   name: text("name").notNull(),
   code: text("code").notNull(),
-  basePrice: decimal("base_price", { precision: 10, scale: 2 }).notNull(),
+  basePrice: text("base_price").notNull(),
   description: text("description"),
 });
 
