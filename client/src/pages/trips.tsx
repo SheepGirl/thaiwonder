@@ -230,7 +230,8 @@ export default function TripsPage() {
                           <Textarea 
                             placeholder="請輸入行程詳細描述"
                             rows={4}
-                            {...field} 
+                            {...field}
+                            value={field.value || ''}
                           />
                         </FormControl>
                         <FormMessage />

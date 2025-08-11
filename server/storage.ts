@@ -112,6 +112,12 @@ export class MemStorage implements IStorage {
       profit: profit.toFixed(2),
       profitMargin: profitMargin.toFixed(2),
       status: insertOrder.status || "待確認",
+      terms: insertOrder.terms || null,
+      notes: insertOrder.notes || null,
+      customerNotes: insertOrder.customerNotes || null,
+      internalNotes: insertOrder.internalNotes || null,
+      cancellationPolicy: insertOrder.cancellationPolicy || null,
+      importantNotes: insertOrder.importantNotes || null,
       createdAt: new Date(),
       updatedAt: new Date(),
     };
@@ -166,7 +172,11 @@ export class MemStorage implements IStorage {
   // Trips
   async createTrip(insertTrip: InsertTrip): Promise<Trip> {
     const id = randomUUID();
-    const trip: Trip = { ...insertTrip, id };
+    const trip: Trip = { 
+      ...insertTrip, 
+      id,
+      description: insertTrip.description || null
+    };
     this.trips.set(id, trip);
     return trip;
   }
