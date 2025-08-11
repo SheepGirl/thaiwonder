@@ -111,7 +111,7 @@ export class MemStorage implements IStorage {
       id,
       profit: profit.toFixed(2),
       profitMargin: profitMargin.toFixed(2),
-      status: insertOrder.status || "pending",
+      status: insertOrder.status || "待確認",
       createdAt: new Date(),
       updatedAt: new Date(),
     };
