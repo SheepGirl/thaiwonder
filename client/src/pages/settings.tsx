@@ -58,8 +58,8 @@ export default function Settings() {
 
   const updateSettingsMutation = useMutation({
     mutationFn: async (data: SystemSettingsData) => {
-      const response = await apiRequest("PUT", "/api/settings", data);
-      return response.json();
+      const response = await apiRequest("/api/settings", "PUT", data);
+      return response;
     },
     onSuccess: () => {
       toast({

@@ -70,18 +70,7 @@ export const systemSettings = pgTable("system_settings", {
   updatedAt: timestamp("updated_at").defaultNow(),
 });
 
-// Confirmation templates
-export const confirmationTemplates = pgTable("confirmation_templates", {
-  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
-  name: text("name").notNull(),
-  description: text("description"),
-  htmlTemplate: text("html_template").notNull(),
-  cssStyles: text("css_styles"),
-  isDefault: integer("is_default").default(0),
-  isActive: integer("is_active").default(1),
-  createdAt: timestamp("created_at").defaultNow(),
-  updatedAt: timestamp("updated_at").defaultNow(),
-});
+
 
 export const insertOrderSchema = createInsertSchema(orders).omit({
   id: true,
@@ -108,11 +97,7 @@ export const insertSystemSettingsSchema = createInsertSchema(systemSettings).omi
   companyLogo: z.string().optional(),
 });
 
-export const insertConfirmationTemplateSchema = createInsertSchema(confirmationTemplates).omit({
-  id: true,
-  createdAt: true,
-  updatedAt: true,
-});
+
 
 export type InsertOrder = z.infer<typeof insertOrderSchema>;
 export type Order = typeof orders.$inferSelect;
@@ -125,5 +110,4 @@ export type SheetsSync = typeof sheetsSync.$inferSelect;
 export type SystemSettings = typeof systemSettings.$inferSelect;
 export type InsertSystemSettings = z.infer<typeof insertSystemSettingsSchema>;
 export type SystemSettingsData = InsertSystemSettings;
-export type ConfirmationTemplate = typeof confirmationTemplates.$inferSelect;
-export type InsertConfirmationTemplate = z.infer<typeof insertConfirmationTemplateSchema>;
+

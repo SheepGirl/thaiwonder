@@ -196,19 +196,9 @@ export default function OrdersPage() {
     }
   };
 
-  const handleEditOrder = (order: any) => {
-    setEditingOrder(order);
-    setIsEditDialogOpen(true);
-  };
 
-  const handleUpdateStatus = (newStatus: string) => {
-    if (editingOrder) {
-      updateOrderMutation.mutate({
-        orderId: editingOrder.id,
-        data: { status: newStatus }
-      });
-    }
-  };
+
+
 
   const filteredOrders = orders.filter((order: any) => {
     const matchesSearch = 
@@ -408,7 +398,7 @@ export default function OrdersPage() {
                           <Button
                             variant="ghost"
                             size="sm"
-                            onClick={() => handleEditOrder(order)}
+                            onClick={() => handleEditDialog(order)}
                             className="h-8 w-8 p-0"
                           >
                             <Edit className="h-4 w-4" />

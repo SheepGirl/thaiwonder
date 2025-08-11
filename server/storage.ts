@@ -1,4 +1,4 @@
-import { type Order, type Trip, type Customer, type InsertOrder, type InsertTrip, type InsertCustomer, type SheetsSync, type SystemSettings, type InsertSystemSettings, type ConfirmationTemplate, type InsertConfirmationTemplate } from "@shared/schema";
+import { type Order, type Trip, type Customer, type InsertOrder, type InsertTrip, type InsertCustomer, type SheetsSync, type SystemSettings, type InsertSystemSettings } from "@shared/schema";
 import { randomUUID } from "crypto";
 
 export interface IStorage {
@@ -31,19 +31,13 @@ export interface IStorage {
   getSystemSettings(): Promise<SystemSettings>;
   updateSystemSettings(settings: Partial<InsertSystemSettings>): Promise<SystemSettings>;
 
-  // Templates
-  createTemplate(data: InsertConfirmationTemplate): Promise<ConfirmationTemplate>;
-  getTemplate(id: string): Promise<ConfirmationTemplate | undefined>;
-  getAllTemplates(): Promise<ConfirmationTemplate[]>;
-  updateTemplate(id: string, data: Partial<ConfirmationTemplate>): Promise<ConfirmationTemplate | undefined>;
-  deleteTemplate(id: string): Promise<boolean>;
+
 }
 
 export class MemStorage implements IStorage {
   private orders: Map<string, Order>;
   private trips: Map<string, Trip>;
   private customers: Map<string, Customer>;
-  private templates: Map<string, ConfirmationTemplate>;
   private lastSync: SheetsSync | undefined;
   private systemSettings: SystemSettings;
 
@@ -51,7 +45,6 @@ export class MemStorage implements IStorage {
     this.orders = new Map();
     this.trips = new Map();
     this.customers = new Map();
-    this.templates = new Map();
     
     // Initialize with default system settings
     this.systemSettings = {
@@ -258,39 +251,7 @@ export class MemStorage implements IStorage {
     return this.systemSettings;
   }
 
-  // Template methods
-  async createTemplate(data: InsertConfirmationTemplate): Promise<ConfirmationTemplate> {
-    const id = randomUUID();
-    const template: ConfirmationTemplate = { 
-      ...data, 
-      id,
-      createdAt: new Date(),
-      updatedAt: new Date()
-    };
-    this.templates.set(id, template);
-    return template;
-  }
 
-  async getTemplate(id: string): Promise<ConfirmationTemplate | undefined> {
-    return this.templates.get(id);
-  }
-
-  async getAllTemplates(): Promise<ConfirmationTemplate[]> {
-    return Array.from(this.templates.values());
-  }
-
-  async updateTemplate(id: string, data: Partial<ConfirmationTemplate>): Promise<ConfirmationTemplate | undefined> {
-    const existing = this.templates.get(id);
-    if (!existing) return undefined;
-    
-    const updated = { ...existing, ...data, updatedAt: new Date() };
-    this.templates.set(id, updated);
-    return updated;
-  }
-
-  async deleteTemplate(id: string): Promise<boolean> {
-    return this.templates.delete(id);
-  }
 }
 
 export const storage = new MemStorage();
