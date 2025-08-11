@@ -24,6 +24,18 @@ function Router() {
     const authStatus = localStorage.getItem("isAuthenticated");
     setIsAuthenticated(authStatus === "true");
     setIsLoading(false);
+
+    // 監聽 storage 變化以處理跨頁面登入狀態更新
+    const handleStorageChange = () => {
+      const authStatus = localStorage.getItem("isAuthenticated");
+      setIsAuthenticated(authStatus === "true");
+    };
+
+    window.addEventListener('storage', handleStorageChange);
+    
+    return () => {
+      window.removeEventListener('storage', handleStorageChange);
+    };
   }, []);
 
   if (isLoading) {

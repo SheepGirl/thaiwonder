@@ -32,7 +32,8 @@ export default function LoginPage() {
           title: "登入成功",
           description: "歡迎使用泰玩客OP系統",
         });
-        setLocation("/");
+        // 強制重新載入頁面以更新認證狀態
+        window.location.href = "/";
       } else {
         const error = await response.json();
         toast({
