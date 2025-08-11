@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { Search, Edit, Eye, Trash2, Image, CheckSquare, Square, Plus, Filter } from "lucide-react";
+import { Search, Edit, Eye, Trash2, Image, CheckSquare, Square, Plus, Filter, FileText } from "lucide-react";
 import { apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -449,7 +449,7 @@ export default function OrdersPage() {
                 </div>
                 <div>
                   <Label>訂單狀態</Label>
-                  <Select value={editingOrder.status} onValueChange={handleUpdateStatus}>
+                  <Select value={editingOrder.status} onValueChange={(value) => setEditingOrder({...editingOrder, status: value})}>
                     <SelectTrigger>
                       <SelectValue />
                     </SelectTrigger>
