@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { Search, Edit, Eye, Trash2, FileText, Image, Calculator, CheckSquare, Square, Plus, Filter } from "lucide-react";
+import { Search, Edit, Eye, Trash2, Image, CheckSquare, Square, Plus, Filter } from "lucide-react";
 import { apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -406,26 +406,10 @@ export default function OrdersPage() {
                           <Button
                             variant="ghost"
                             size="sm"
-                            onClick={() => handleExport(order.id, 'pdf')}
-                            className="h-8 w-8 p-0"
-                          >
-                            <FileText className="h-4 w-4" />
-                          </Button>
-                          <Button
-                            variant="ghost"
-                            size="sm"
                             onClick={() => handleExport(order.id, 'jpg')}
                             className="h-8 w-8 p-0"
                           >
                             <Image className="h-4 w-4" />
-                          </Button>
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            onClick={() => handleExport(order.id, 'quote')}
-                            className="h-8 w-8 p-0"
-                          >
-                            <Calculator className="h-4 w-4" />
                           </Button>
                           <Button
                             variant="ghost"
