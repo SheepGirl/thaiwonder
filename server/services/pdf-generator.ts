@@ -266,7 +266,7 @@ class PDFGenerator {
             </div>
             
             <div class="footer">
-                <p>此${isQuote ? '報價單' : '確認單'}由系統自動產生，如有疑問請聯繫客服專線: ${settings?.companyPhone || '(02) 1234-5678'}</p>
+                <p>此${isQuote ? '報價單' : '確認單'}由系統自動產生，如有疑問請聯繫客服</p>
                 <p>產生時間: ${new Date().toLocaleString('zh-TW')}</p>
             </div>
         </div>

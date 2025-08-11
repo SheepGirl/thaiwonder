@@ -283,7 +283,7 @@ export default function OrderPreview({ order }: OrderPreviewProps) {
 
               {/* Footer */}
               <div className="mt-8 pt-4 border-t text-center text-xs text-gray-500">
-                <p>此確認單由系統自動產生，如有疑問請聯繫客服專線: (02) 1234-5678</p>
+                <p>此確認單由系統自動產生，如有疑問請聯繫客服</p>
                 <p className="mt-1">產生時間: {new Date().toLocaleString('zh-TW')}</p>
               </div>
             </div>
