@@ -10,6 +10,26 @@ The application serves as a complete order processing system where travel agents
 
 Preferred communication style: Simple, everyday language.
 
+## Recent Changes (August 11, 2025)
+
+### Database Migration Completed
+- **Migration Date**: August 11, 2025  
+- **Change**: Successfully migrated from in-memory storage (MemStorage) to PostgreSQL database (DatabaseStorage)
+- **Benefit**: Data persistence across deployments - all orders, trips, customers, and settings now survive system restarts and deployments
+- **Status**: Fully tested and operational - all CRUD operations working correctly
+- **Storage Location**: User-requested persistent database storage to prevent data loss
+
+### System Configuration Updates  
+- **Company Information**: Updated to correct details for 緣點旅行社股份有限公司
+- **Contact Details**: info@thaiwonder.tw, 台北市中正區北平東路24號6樓之7
+- **License Numbers**: 交觀甲841800, 品保北2543  
+- **Persistence**: Settings now stored in database with proper default initialization
+
+### Trip Management Enhancement
+- **Updated Preset Trips**: 13 Thailand-focused travel packages including custom charter services
+- **Trip Categories**: Water markets, historical Ayutthaya tours, safari parks, Chiang Mai/Chiang Rai tours
+- **Database Storage**: All trip data now persisted in PostgreSQL with automatic initialization
+
 ## System Architecture
 
 ### Frontend Architecture
@@ -28,10 +48,11 @@ Preferred communication style: Simple, everyday language.
 - **Development**: Hot reload support with Vite integration in development mode
 
 ### Data Storage Solutions
-- **Database**: PostgreSQL with Drizzle ORM for type-safe database operations
-- **Database Provider**: Neon Database (serverless PostgreSQL)
+- **Primary Database**: PostgreSQL with Drizzle ORM for type-safe database operations
+- **Database Provider**: Neon Database (serverless PostgreSQL) 
 - **Schema Management**: Drizzle Kit for migrations and schema management
-- **In-Memory Fallback**: Memory-based storage implementation for development/testing
+- **Data Persistence**: All data now stored in PostgreSQL database to prevent data loss during deployments
+- **Storage Implementation**: DatabaseStorage class provides persistent data storage with automatic initialization
 - **Session Storage**: PostgreSQL-based session storage with connect-pg-simple
 
 ### Core Data Models
