@@ -66,10 +66,11 @@ export default function EnhancedOrderForm({ onOrderCreated }: EnhancedOrderFormP
       queryClient.invalidateQueries({ queryKey: ["/api/stats"] });
       onOrderCreated?.(order);
     },
-    onError: () => {
+    onError: (error: any) => {
+      console.error("Order creation error:", error);
       toast({
         title: "建立失敗",
-        description: "無法建立訂單，請稍後再試",
+        description: error.message || "無法建立訂單，請稍後再試",
         variant: "destructive",
       });
     },
@@ -96,6 +97,7 @@ export default function EnhancedOrderForm({ onOrderCreated }: EnhancedOrderFormP
     : "0";
 
   const onSubmit = (data: EnhancedOrderData) => {
+    console.log("Submitting order data:", data);
     createOrderMutation.mutate(data);
   };
 
