@@ -397,6 +397,15 @@ class PDFGenerator {
       // 設定頁面大小和超時
       await page.setViewport({ width: 1200, height: 1600, deviceScaleFactor: 2 });
       
+      // 等待字體完全載入
+      await page.evaluateOnNewDocument(() => {
+        // 強制載入 Noto Sans TC 字體
+        const link = document.createElement('link');
+        link.href = 'https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@300;400;500;700&display=block';
+        link.rel = 'stylesheet';
+        document.head.appendChild(link);
+      });
+      
       const html = await this.generateHTML(order, settings, true);
       console.log('HTML generated, setting content...');
       
@@ -406,8 +415,21 @@ class PDFGenerator {
       });
       console.log('Content set, waiting for fonts...');
       
-      // 減少字體等待時間
-      await new Promise(resolve => setTimeout(resolve, 200));
+      // 等待字體完全載入和 DOM 完成
+      await page.evaluate(async () => {
+        await document.fonts.ready;
+        // 確保 Noto Sans TC 字體載入
+        const fontFace = new FontFace('Noto Sans TC', 'url(https://fonts.gstatic.com/s/notosanstc/v26/-nFvOHM81r4j6k0gjAW3mujVU2B2G_Bx0gXeC5BNE.woff2)');
+        document.fonts.add(fontFace);
+        try {
+          await fontFace.load();
+        } catch (e) {
+          console.log('Font loading failed, continuing with system font');
+        }
+      });
+      
+      // 額外等待確保中文字體完全渲染
+      await new Promise(resolve => setTimeout(resolve, 1500));
       console.log('Taking screenshot...');
       
       const screenshot = await page.screenshot({
@@ -464,15 +486,23 @@ class PDFGenerator {
       
       // 設定頁面編碼和字符集
       await page.setExtraHTTPHeaders({
-        'Accept-Language': 'zh-TW,zh;q=0.9',
+        'Accept-Language': 'zh-TW,zh;q=0.9,en;q=0.8',
         'Accept-Charset': 'UTF-8'
       });
       
       // 設定用戶代理確保中文支援
       await page.setUserAgent('Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/125.0.0.0 Safari/537.36');
       
-      // 設定合適的視窗大小
-      await page.setViewport({ width: 1200, height: 800 });
+      // 設定合適的視窗大小和高DPI
+      await page.setViewport({ width: 1200, height: 800, deviceScaleFactor: 2 });
+      
+      // 等待字體載入
+      await page.evaluateOnNewDocument(() => {
+        const link = document.createElement('link');
+        link.href = 'https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@300;400;500;700&display=block';
+        link.rel = 'stylesheet';
+        document.head.appendChild(link);
+      });
       
       // 生成試算表 HTML
       const html = `
@@ -485,7 +515,7 @@ class PDFGenerator {
           <title>試算表導出</title>
           <link rel="preconnect" href="https://fonts.googleapis.com">
           <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-          <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@300;400;500;700&display=swap" rel="stylesheet">
+          <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@300;400;500;700&display=block" rel="stylesheet">
           <style>
               * {
                   margin: 0;
@@ -601,26 +631,22 @@ class PDFGenerator {
         timeout: 30000 
       });
       
-      // 注入 CSS 確保字體正確載入
-      await page.addStyleTag({
-        content: `
-          @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@300;400;500;700&display=swap');
-          * { 
-            font-family: 'Noto Sans TC', -apple-system, BlinkMacSystemFont, 'PingFang TC', 'Microsoft YaHei', sans-serif !important;
-            -webkit-font-smoothing: antialiased;
-            -moz-osx-font-smoothing: grayscale;
-          }
-        `
+      // 等待字體完全載入
+      await page.evaluate(async () => {
+        await document.fonts.ready;
+        // 確保 Noto Sans TC 字體載入
+        const fontFace = new FontFace('Noto Sans TC', 'url(https://fonts.gstatic.com/s/notosanstc/v26/-nFvOHM81r4j6k0gjAW3mujVU2B2G_Bx0gXeC5BNE.woff2)');
+        document.fonts.add(fontFace);
+        try {
+          await fontFace.load();
+          console.log('Sheet: Noto Sans TC font loaded');
+        } catch (e) {
+          console.log('Sheet: Font loading failed, using fallback');
+        }
       });
       
-      // 等待字體和圖片加載完成
-      await Promise.all([
-        page.evaluate(() => document.fonts ? document.fonts.ready : Promise.resolve()),
-        new Promise(resolve => setTimeout(resolve, 2000))
-      ]);
-      
-      // 等待網路資源完成
-      await new Promise(resolve => setTimeout(resolve, 1000));
+      // 額外等待確保中文字體渲染完成
+      await new Promise(resolve => setTimeout(resolve, 3000));
       
       const screenshot = await page.screenshot({
         type: 'jpeg',

@@ -170,7 +170,7 @@ export default function SheetToolPage() {
     }
   };
 
-  const exportToJPG = () => {
+  const exportToJPG = async () => {
     if (tableData.length === 0) {
       toast({
         title: "錯誤",
@@ -185,40 +185,53 @@ export default function SheetToolPage() {
     // 顯示進度提示
     toast({
       title: "正在生成 JPG...",
-      description: "點擊下載連結後，請稍候表格圖片生成",
+      description: "請稍候表格圖片生成",
     });
 
     try {
-      // 使用 GET 請求和 URL 參數，避免 POST body 的複雜性
-      const encodedData = encodeURIComponent(JSON.stringify(tableData));
-      const downloadUrl = `/api/export/sheet/jpg?data=${encodedData}`;
+      // 使用 POST 請求避免 URL 長度限制
+      const response = await fetch('/api/export/sheet/jpg', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ tableData: tableData }),
+      });
+
+      if (!response.ok) {
+        const errorData = await response.json().catch(() => ({}));
+        throw new Error(errorData.message || `HTTP ${response.status}`);
+      }
+
+      // 將回應轉為 blob 並下載
+      const blob = await response.blob();
+      const downloadUrl = URL.createObjectURL(blob);
       
-      // 創建隱藏的超連結並觸發點擊
       const a = document.createElement('a');
       a.style.display = 'none';
       a.href = downloadUrl;
-      a.target = '_blank'; // 在新分頁開啟，避免阻塞當前頁面
+      a.download = `sheet-export-${new Date().getTime()}.jpg`;
       
       document.body.appendChild(a);
       a.click();
       document.body.removeChild(a);
       
-      // 延遲提示下載開始
-      setTimeout(() => {
-        toast({
-          title: "下載開始",
-          description: "表格 JPG 下載已開始，請稍候生成完成",
-        });
-        setIsProcessing(false);
-      }, 1000);
+      // 清理 URL
+      URL.revokeObjectURL(downloadUrl);
+      
+      toast({
+        title: "下載完成",
+        description: "表格 JPG 已成功生成並下載",
+      });
+      setIsProcessing(false);
 
     } catch (error: any) {
       setIsProcessing(false);
       console.error('Export error:', error);
       
       toast({
-        title: "JPG 下載失敗",
-        description: "JPG 導出失敗，請稍後再試",
+        title: "JPG 下載失敗", 
+        description: error.message || "JPG 導出失敗，請稍後再試",
         variant: "destructive",
       });
     }
