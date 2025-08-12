@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { Search, Edit, Eye, Trash2, Image, CheckSquare, Square, Plus, Filter, FileText } from "lucide-react";
+import { Search, Edit, Eye, Trash2, Image, CheckSquare, Square, Plus, Filter, FileText, Calendar } from "lucide-react";
 import { apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -13,6 +13,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import { MultiDatePicker } from "@/components/ui/multi-date-picker";
 import Navigation from "@/components/navigation";
 
 export default function OrdersPage() {
@@ -60,9 +61,11 @@ export default function OrdersPage() {
     onSuccess: () => {
       toast({
         title: "更新成功",
-        description: "訂單已成功更新",
+        description: "訂單已成功更新，用車日曆將自動更新",
       });
       queryClient.invalidateQueries({ queryKey: ["/api/orders"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/calendar"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/reminders/pending"] });
       setIsEditDialogOpen(false);
       setEditingOrder(null);
     },
@@ -643,6 +646,82 @@ export default function OrdersPage() {
                   </div>
                 </div>
 
+                {/* 用車日期 */}
+                <div>
+                  <h3 className="text-lg font-semibold mb-4 flex items-center gap-2">
+                    <Calendar className="h-5 w-5 text-blue-600" />
+                    用車日期設定
+                  </h3>
+                  <div className="space-y-4">
+                    <div>
+                      <Label>單一用車日期</Label>
+                      <Input 
+                        type="date"
+                        value={editingOrder.vehicleDate || ''} 
+                        onChange={(e) => {
+                          setEditingOrder({
+                            ...editingOrder, 
+                            vehicleDate: e.target.value,
+                            // 清空多日期設定，避免衝突
+                            vehicleDates: e.target.value ? [] : editingOrder.vehicleDates
+                          });
+                        }}
+                        placeholder="選擇單一用車日期"
+                      />
+                      <p className="text-xs text-gray-500 mt-1">
+                        適用於單日行程
+                      </p>
+                    </div>
+                    
+                    <div>
+                      <Label>多日用車日期</Label>
+                      <MultiDatePicker
+                        selectedDates={editingOrder.vehicleDates || []}
+                        onDatesChange={(dates) => {
+                          setEditingOrder({
+                            ...editingOrder, 
+                            vehicleDates: dates,
+                            // 清空單一日期設定，避免衝突
+                            vehicleDate: dates.length > 0 ? '' : editingOrder.vehicleDate
+                          });
+                        }}
+                        placeholder="選擇多個用車日期"
+                      />
+                      <p className="text-xs text-gray-500 mt-1">
+                        適用於多日行程，可選擇多個不連續的用車日期
+                      </p>
+                    </div>
+
+                    {/* 用車日期預覽 */}
+                    <div className="p-3 bg-gray-50 rounded-lg">
+                      <Label className="text-sm font-medium">目前用車安排：</Label>
+                      <div className="mt-2">
+                        {editingOrder.vehicleDate ? (
+                          <div className="flex items-center gap-2">
+                            <div className="w-2 h-2 bg-blue-500 rounded-full"></div>
+                            <span className="text-sm">單日用車：{editingOrder.vehicleDate}</span>
+                          </div>
+                        ) : editingOrder.vehicleDates && editingOrder.vehicleDates.length > 0 ? (
+                          <div>
+                            <div className="flex items-center gap-2 mb-1">
+                              <div className="w-2 h-2 bg-green-500 rounded-full"></div>
+                              <span className="text-sm font-medium">多日用車 ({editingOrder.vehicleDates.length} 天)：</span>
+                            </div>
+                            <div className="ml-4 text-sm text-gray-600">
+                              {editingOrder.vehicleDates.sort().join(', ')}
+                            </div>
+                          </div>
+                        ) : (
+                          <div className="flex items-center gap-2">
+                            <div className="w-2 h-2 bg-gray-400 rounded-full"></div>
+                            <span className="text-sm text-gray-500">尚未設定用車日期</span>
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
                 {/* 價格資訊 */}
                 <div>
                   <h3 className="text-lg font-semibold mb-4">價格資訊</h3>
@@ -757,10 +836,18 @@ export default function OrdersPage() {
 
                 <div className="flex gap-2">
                   <Button
-                    onClick={() => updateOrderMutation.mutate({
-                      orderId: editingOrder.id,
-                      data: editingOrder
-                    })}
+                    onClick={() => {
+                      // 確保日期格式正確並清理數據
+                      const cleanedOrder = {
+                        ...editingOrder,
+                        vehicleDates: editingOrder.vehicleDates || [],
+                        vehicleDate: editingOrder.vehicleDate || ''
+                      };
+                      updateOrderMutation.mutate({
+                        orderId: editingOrder.id,
+                        data: cleanedOrder
+                      });
+                    }}
                     disabled={updateOrderMutation.isPending}
                   >
                     {updateOrderMutation.isPending ? '更新中...' : '保存所有變更'}
