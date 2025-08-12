@@ -22,6 +22,9 @@ Preferred communication style: Simple, everyday language.
   - 調整瀏覽器字體渲染參數
   - 增加中文編碼標頭設定
   - 修復前端訂單 ID undefined 錯誤
+  - 移除公司名稱中的英文文字 "Excellence Travel Agency"
+  - 強化 UTF-8 編碼和用戶代理設定
+  - 注入額外 CSS 確保中文字體正確渲染
 - **效果**: JPG 輸出現在能正確顯示中文並穩定運作
 
 ### Gmail 電子郵件服務設定完成 ✅
