@@ -276,29 +276,48 @@ class PDFGenerator {
   }
 
   private async getOptimizedBrowser() {
-    // Use Replit's Nix store Chromium path directly
-    const executablePath = '/nix/store/zi4f80l169xlmivz8vja8wlphq74qqk0-chromium-125.0.6422.141/bin/chromium-browser';
-
-    return await puppeteer.launch({
-      headless: true,
-      timeout: 30000,
-      args: [
-        '--no-sandbox',
-        '--disable-setuid-sandbox',
-        '--disable-dev-shm-usage',
-        '--disable-accelerated-2d-canvas',
-        '--no-first-run',
-        '--no-zygote',
-        '--single-process',
-        '--disable-gpu',
-        '--disable-extensions',
-        '--memory-pressure-off',
-        '--disable-web-security',
-        '--font-render-hinting=none',
-        '--disable-font-subpixel-positioning'
-      ],
-      executablePath
-    });
+    try {
+      // First try Replit's Nix store Chromium path
+      const nixExecutablePath = '/nix/store/zi4f80l169xlmivz8vja8wlphq74qqk0-chromium-125.0.6422.141/bin/chromium-browser';
+      
+      return await puppeteer.launch({
+        headless: true,
+        timeout: 30000,
+        args: [
+          '--no-sandbox',
+          '--disable-setuid-sandbox',
+          '--disable-dev-shm-usage',
+          '--disable-accelerated-2d-canvas',
+          '--no-first-run',
+          '--no-zygote',
+          '--single-process',
+          '--disable-gpu',
+          '--disable-extensions',
+          '--memory-pressure-off',
+          '--disable-web-security',
+          '--font-render-hinting=none',
+          '--disable-font-subpixel-positioning'
+        ],
+        executablePath: nixExecutablePath
+      });
+    } catch (error) {
+      console.error("Failed to launch browser with Nix path, trying default:", error);
+      // Fallback to default Puppeteer browser
+      return await puppeteer.launch({
+        headless: true,
+        timeout: 30000,
+        args: [
+          '--no-sandbox',
+          '--disable-setuid-sandbox',
+          '--disable-dev-shm-usage',
+          '--disable-accelerated-2d-canvas',
+          '--no-first-run',
+          '--disable-gpu',
+          '--disable-extensions',
+          '--memory-pressure-off'
+        ]
+      });
+    }
   }
 
   async generatePDF(order: Order, settings?: SystemSettings): Promise<Buffer> {
@@ -352,12 +371,17 @@ class PDFGenerator {
       await page.setViewport({ width: 800, height: 1200 });
       
       // 等待字體加載完成
-      await page.waitForTimeout(1000);
+      await new Promise(resolve => setTimeout(resolve, 1000));
       
       // 確保所有圖片和字體都已載入
-      await page.evaluate(() => {
-        return document.fonts.ready;
-      });
+      try {
+        await page.evaluate(() => {
+          return document.fonts ? document.fonts.ready : Promise.resolve();
+        });
+      } catch (e) {
+        // Fallback if fonts API is not available
+        await new Promise(resolve => setTimeout(resolve, 500));
+      }
       
       const screenshot = await page.screenshot({
         type: 'jpeg',

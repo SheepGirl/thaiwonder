@@ -439,7 +439,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.setHeader('Content-Disposition', `attachment; filename="confirmation-${order.id}.jpg"`);
       res.send(jpgBuffer);
     } catch (error) {
-      res.status(500).json({ message: "JPG generation failed", error: error instanceof Error ? error.message : "Unknown error" });
+      console.error("JPG generation error:", error);
+      res.status(500).json({ 
+        message: "JPG generation failed", 
+        error: error instanceof Error ? error.message : "Unknown error",
+        stack: error instanceof Error ? error.stack : undefined
+      });
     }
   });
 
