@@ -33,6 +33,11 @@ export default function CalendarPage() {
     queryKey: ["/api/reminders/pending"],
   });
 
+  // 獲取電子郵件服務狀態
+  const { data: emailStatus } = useQuery<{configured: boolean, service: string}>({
+    queryKey: ["/api/email/status"],
+  });
+
   // 發送所有提醒郵件
   const sendAllRemindersMutation = useMutation({
     mutationFn: async () => {
@@ -128,11 +133,13 @@ export default function CalendarPage() {
             )}
             <Button
               onClick={() => sendAllRemindersMutation.mutate()}
-              disabled={sendAllRemindersMutation.isPending || pendingReminders.length === 0}
-              className="bg-blue-600 hover:bg-blue-700"
+              disabled={sendAllRemindersMutation.isPending || pendingReminders.length === 0 || !emailStatus?.configured}
+              className="bg-blue-600 hover:bg-blue-700 disabled:bg-gray-400"
             >
               <Send className="h-4 w-4 mr-2" />
-              {sendAllRemindersMutation.isPending ? "發送中..." : "發送明日提醒"}
+              {sendAllRemindersMutation.isPending ? "發送中..." : 
+               !emailStatus?.configured ? "郵件服務未配置" : 
+               pendingReminders.length === 0 ? "無待發送提醒" : "發送明日提醒"}
             </Button>
           </div>
         </div>
@@ -283,11 +290,17 @@ export default function CalendarPage() {
               <CardContent className="space-y-3">
                 <div className="text-sm">
                   <div className="font-medium text-gray-700 mb-1">電子郵件服務</div>
-                  <Badge variant="outline" className="text-xs">
-                    未配置 (需要設定)
+                  <Badge 
+                    variant={emailStatus?.configured ? "default" : "outline"} 
+                    className={`text-xs ${emailStatus?.configured ? 'bg-green-100 text-green-800' : ''}`}
+                  >
+                    {emailStatus?.configured ? `${emailStatus.service} (已配置)` : '未配置 (需要設定)'}
                   </Badge>
                   <p className="text-xs text-gray-500 mt-1">
-                    需要配置 Gmail、Outlook 或 SMTP 設定才能發送提醒郵件
+                    {emailStatus?.configured 
+                      ? `使用 ${emailStatus.service} 發送用車提醒郵件` 
+                      : '需要配置 Gmail、Outlook 或 SMTP 設定才能發送提醒郵件'
+                    }
                   </p>
                 </div>
                 

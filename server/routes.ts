@@ -533,6 +533,17 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  app.get("/api/email/status", async (req, res) => {
+    try {
+      res.json({
+        configured: emailService.isConfigured(),
+        service: emailService.getConfiguredService()
+      });
+    } catch (error) {
+      res.status(500).json({ message: "Internal server error" });
+    }
+  });
+
   // System settings endpoints
   app.get("/api/settings", async (req, res) => {
     try {

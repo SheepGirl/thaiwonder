@@ -10,7 +10,28 @@ The application serves as a complete order processing system where travel agents
 
 Preferred communication style: Simple, everyday language.
 
-## Recent Changes (August 11, 2025)
+## Recent Changes (August 12, 2025)
+
+### Gmail 電子郵件服務設定完成 ✅
+- **設定日期**: August 12, 2025 (上午)
+- **服務配置**: Gmail 免費電子郵件服務
+- **功能**: 用車提醒郵件自動發送
+- **優勢**: 每日可發送 500 封郵件，穩定可靠
+- **狀態**: 已配置環境變數 GMAIL_USER 和 GMAIL_APP_PASSWORD
+- **使用場景**: 自動發送明日用車提醒給有電子郵件的客戶
+
+### 用車提醒系統全面完成 ✅  
+- **完成日期**: August 12, 2025
+- **功能特色**:
+  - 多種免費電子郵件服務支援 (Gmail、Outlook、自定義SMTP)
+  - 自動識別明日需要用車的訂單
+  - 批次發送提醒郵件給客戶
+  - 記錄發送狀態避免重複發送
+  - 日曆介面顯示每日用車安排
+- **API 端點**: `/api/reminders/send`, `/api/reminders/pending`, `/api/calendar/:date`
+- **前端整合**: 日曆頁面完整整合，即時顯示電子郵件服務狀態
+
+## Previous Changes (August 11, 2025)
 
 ### JPG Export Performance Optimization - MAJOR IMPROVEMENT ✅
 - **Optimization Date**: August 11, 2025 (Evening)
