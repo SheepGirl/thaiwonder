@@ -199,6 +199,7 @@ export class MemStorage implements IStorage {
       cancellationPolicy: insertOrder.cancellationPolicy || null,
       importantNotes: insertOrder.importantNotes || null,
       vehicleDate: insertOrder.vehicleDate || "",
+      vehicleDates: (insertOrder.vehicleDates as string[]) || [],
       reminderSent: null,
       createdAt: new Date(),
       updatedAt: new Date(),
@@ -346,6 +347,10 @@ export class MemStorage implements IStorage {
   // Vehicle reminders
   async getOrdersForDate(date: string): Promise<Order[]> {
     return Array.from(this.orders.values()).filter(order => order.vehicleDate === date);
+  }
+
+  async getOrdersByDate(date: string): Promise<Order[]> {
+    return this.getOrdersForDate(date);
   }
 
   async getOrdersForReminder(): Promise<Order[]> {
@@ -511,9 +516,9 @@ export class DatabaseStorage implements IStorage {
       terms: insertOrder.terms || "",
       notes: insertOrder.notes || "",
       source: insertOrder.source || "網站",
-      vehicleDates: insertOrder.vehicleDates || [],
+      vehicleDates: (insertOrder.vehicleDates as string[]) || [],
       // 確保 vehicleDate 有值，用第一個日期作為主要日期
-      vehicleDate: insertOrder.vehicleDate || (insertOrder.vehicleDates && insertOrder.vehicleDates.length > 0 ? insertOrder.vehicleDates[0] : ""),
+      vehicleDate: insertOrder.vehicleDate || ((insertOrder.vehicleDates as string[]) && (insertOrder.vehicleDates as string[]).length > 0 ? (insertOrder.vehicleDates as string[])[0] : ""),
     };
 
     const [order] = await db.insert(orders).values(orderData).returning();
