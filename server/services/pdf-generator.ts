@@ -175,7 +175,6 @@ class PDFGenerator {
             <div class="header">
                 <div class="company-info">
                     <h1>${settings?.companyName || '極致旅行社'}</h1>
-                    <p>Excellence Travel Agency</p>
                     <p style="font-size: 12px; margin-top: 4px;">${settings?.companyAddress || '台北市信義區信義路五段7號'}</p>
                     <p style="font-size: 12px;">電話: ${settings?.companyPhone || '(02) 1234-5678'} | 信箱: ${settings?.companyEmail || 'info@excellence-travel.com'}</p>
                 </div>
