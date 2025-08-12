@@ -12,6 +12,18 @@ Preferred communication style: Simple, everyday language.
 
 ## Recent Changes (August 12, 2025)
 
+### JPG 輸出功能修復完成 ✅
+- **修復日期**: August 12, 2025 (下午)
+- **問題解決**: 修復訂單預覽 JPG 輸出中文亂碼和 undefined 錯誤
+- **技術改進**:
+  - 優化 Puppeteer 字體載入等待機制
+  - 新增 networkidle0 等待網路資源完成
+  - 實作字體準備就緒檢查 (document.fonts.ready)
+  - 調整瀏覽器字體渲染參數
+  - 增加中文編碼標頭設定
+  - 修復前端訂單 ID undefined 錯誤
+- **效果**: JPG 輸出現在能正確顯示中文並穩定運作
+
 ### Gmail 電子郵件服務設定完成 ✅
 - **設定日期**: August 12, 2025 (上午)
 - **服務配置**: Gmail 免費電子郵件服務

@@ -216,8 +216,8 @@ export default function OrderPreview({ order }: OrderPreviewProps) {
               <Button
                 size="sm"
                 variant="destructive"
-                onClick={() => exportPDFMutation.mutate(order.id)}
-                disabled={exportPDFMutation.isPending}
+                onClick={() => order?.id && exportPDFMutation.mutate(order.id)}
+                disabled={exportPDFMutation.isPending || !order?.id}
               >
                 <FileText className="h-4 w-4 mr-1" />
                 PDF
@@ -225,8 +225,8 @@ export default function OrderPreview({ order }: OrderPreviewProps) {
               <Button
                 size="sm"
                 className="bg-primary-600 hover:bg-primary-700"
-                onClick={() => exportJPGMutation.mutate(order.id)}
-                disabled={exportJPGMutation.isPending}
+                onClick={() => order?.id && exportJPGMutation.mutate(order.id)}
+                disabled={exportJPGMutation.isPending || !order?.id}
               >
                 <Image className="h-4 w-4 mr-1" />
                 {exportJPGMutation.isPending ? "生成中..." : "JPG"}
@@ -234,8 +234,8 @@ export default function OrderPreview({ order }: OrderPreviewProps) {
               <Button
                 size="sm"
                 variant="outline"
-                onClick={() => exportQuoteMutation.mutate(order.id)}
-                disabled={exportQuoteMutation.isPending}
+                onClick={() => order?.id && exportQuoteMutation.mutate(order.id)}
+                disabled={exportQuoteMutation.isPending || !order?.id}
               >
                 <Download className="h-4 w-4 mr-1" />
                 報價單
