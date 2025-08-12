@@ -36,6 +36,7 @@ export interface IStorage {
 
   // Vehicle reminders
   getOrdersForDate(date: string): Promise<Order[]>;
+  getOrdersByDate(date: string): Promise<Order[]>; // 別名，與 getOrdersForDate 相同
   getOrdersForReminder(): Promise<Order[]>; // 獲取需要發送提醒的訂單
   markReminderSent(orderId: string): Promise<Order | undefined>;
 }
@@ -653,6 +654,10 @@ export class DatabaseStorage implements IStorage {
   // Vehicle reminders
   async getOrdersForDate(date: string): Promise<Order[]> {
     return await db.select().from(orders).where(eq(orders.vehicleDate, date));
+  }
+
+  async getOrdersByDate(date: string): Promise<Order[]> {
+    return this.getOrdersForDate(date); // 別名方法，保持兼容性
   }
 
   async getOrdersForReminder(): Promise<Order[]> {

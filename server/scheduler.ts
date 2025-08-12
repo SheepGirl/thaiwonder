@@ -40,7 +40,7 @@ export class Scheduler {
         const tomorrowStr = tomorrow.toISOString().split('T')[0];
 
         // 獲取明日的訂單
-        const orders = await storage.getOrdersByDate(tomorrowStr);
+        const orders = await storage.getOrdersForDate(tomorrowStr);
         const vehicleOrders = orders.filter(order => order.vehicleDate === tomorrowStr);
 
         if (vehicleOrders.length > 0) {
@@ -111,7 +111,7 @@ export class Scheduler {
     tomorrow.setDate(tomorrow.getDate() + 1);
     const tomorrowStr = tomorrow.toISOString().split('T')[0];
 
-    const orders = await storage.getOrdersByDate(tomorrowStr);
+    const orders = await storage.getOrdersForDate(tomorrowStr);
     const result = await emailService.sendDailySummary(
       orders, 
       tomorrowStr, 
