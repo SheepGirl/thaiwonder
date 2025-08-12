@@ -658,7 +658,7 @@ export default function OrdersPage() {
                     <div>
                       <Label>用車日期</Label>
                       <MultiDatePicker
-                        selectedDates={(() => {
+                        value={(() => {
                           // 統一顯示邏輯：優先顯示多日期，否則顯示單日期
                           if (editingOrder.vehicleDates && editingOrder.vehicleDates.length > 0) {
                             return editingOrder.vehicleDates;
@@ -667,7 +667,7 @@ export default function OrdersPage() {
                           }
                           return [];
                         })()}
-                        onDatesChange={(dates) => {
+                        onChange={(dates) => {
                           setEditingOrder({
                             ...editingOrder,
                             vehicleDates: dates,

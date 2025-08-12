@@ -277,32 +277,64 @@ class PDFGenerator {
 
   private async getOptimizedBrowser() {
     try {
-      // First try Replit's Nix store Chromium path
-      const nixExecutablePath = '/nix/store/zi4f80l169xlmivz8vja8wlphq74qqk0-chromium-125.0.6422.141/bin/chromium-browser';
+      // Detect if running in production (Replit deployment)
+      const isProduction = process.env.NODE_ENV === 'production' || process.env.REPLIT_DEPLOYMENT === '1';
       
-      return await puppeteer.launch({
-        headless: true,
-        timeout: 30000,
-        args: [
-          '--no-sandbox',
-          '--disable-setuid-sandbox',
-          '--disable-dev-shm-usage',
-          '--disable-accelerated-2d-canvas',
-          '--no-first-run',
-          '--no-zygote',
-          '--single-process',
-          '--disable-gpu',
-          '--disable-extensions',
-          '--memory-pressure-off',
-          '--disable-web-security',
-          '--font-render-hinting=none',
-          '--disable-font-subpixel-positioning'
-        ],
-        executablePath: nixExecutablePath
-      });
+      if (isProduction) {
+        // Production deployment configuration
+        console.log('Running in production mode, using optimized browser settings');
+        return await puppeteer.launch({
+          headless: true,
+          timeout: 45000,
+          protocolTimeout: 45000,
+          args: [
+            '--no-sandbox',
+            '--disable-setuid-sandbox',
+            '--disable-dev-shm-usage',
+            '--disable-accelerated-2d-canvas',
+            '--no-first-run',
+            '--no-zygote',
+            '--single-process',
+            '--disable-gpu',
+            '--disable-extensions',
+            '--memory-pressure-off',
+            '--disable-web-security',
+            '--font-render-hinting=none',
+            '--disable-font-subpixel-positioning',
+            '--disable-backgrounding-occluded-windows',
+            '--disable-renderer-backgrounding',
+            '--disable-background-timer-throttling',
+            '--disable-ipc-flooding-protection'
+          ]
+        });
+      } else {
+        // Development configuration with Nix store Chromium
+        const nixExecutablePath = '/nix/store/zi4f80l169xlmivz8vja8wlphq74qqk0-chromium-125.0.6422.141/bin/chromium-browser';
+        
+        return await puppeteer.launch({
+          headless: true,
+          timeout: 30000,
+          args: [
+            '--no-sandbox',
+            '--disable-setuid-sandbox',
+            '--disable-dev-shm-usage',
+            '--disable-accelerated-2d-canvas',
+            '--no-first-run',
+            '--no-zygote',
+            '--single-process',
+            '--disable-gpu',
+            '--disable-extensions',
+            '--memory-pressure-off',
+            '--disable-web-security',
+            '--font-render-hinting=none',
+            '--disable-font-subpixel-positioning'
+          ],
+          executablePath: nixExecutablePath
+        });
+      }
     } catch (error) {
-      console.error("Failed to launch browser with Nix path, trying default:", error);
-      // Fallback to default Puppeteer browser
+      console.error("Failed to launch browser with optimized settings, trying fallback:", error);
+      // Universal fallback
       return await puppeteer.launch({
         headless: true,
         timeout: 30000,
@@ -354,7 +386,6 @@ class PDFGenerator {
 
     try {
       const page = await browser.newPage();
-      const html = await this.generateHTML(order, settings, false);
       
       // 設定頁面編碼和字符集
       await page.setExtraHTTPHeaders({
@@ -365,44 +396,50 @@ class PDFGenerator {
       // 設定用戶代理確保中文支援
       await page.setUserAgent('Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/125.0.0.0 Safari/537.36');
       
+      // 設定合適的視窗大小
+      await page.setViewport({ width: 800, height: 1200 });
+      
+      const html = await this.generateHTML(order, settings, false);
+      
       // 確保 HTML 內容以正確編碼載入
       await page.setContent(html, { 
-        waitUntil: 'networkidle0',
-        timeout: 20000 
+        waitUntil: 'domcontentloaded',
+        timeout: 30000 
       });
       
       // 注入 CSS 確保字體正確載入
       await page.addStyleTag({
         content: `
           @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@300;400;500;700&display=swap');
-          * { font-family: 'Noto Sans TC', -apple-system, BlinkMacSystemFont, 'PingFang TC', 'Microsoft YaHei', sans-serif !important; }
+          * { 
+            font-family: 'Noto Sans TC', -apple-system, BlinkMacSystemFont, 'PingFang TC', 'Microsoft YaHei', sans-serif !important;
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+          }
         `
       });
       
-      // 設定合適的視窗大小
-      await page.setViewport({ width: 800, height: 1200 });
+      // 等待字體和圖片加載完成
+      await Promise.all([
+        page.evaluate(() => document.fonts ? document.fonts.ready : Promise.resolve()),
+        new Promise(resolve => setTimeout(resolve, 2000))
+      ]);
       
-      // 等待字體加載完成
+      // 等待網路資源完成
       await new Promise(resolve => setTimeout(resolve, 1000));
-      
-      // 確保所有圖片和字體都已載入
-      try {
-        await page.evaluate(() => {
-          return document.fonts ? document.fonts.ready : Promise.resolve();
-        });
-      } catch (e) {
-        // Fallback if fonts API is not available
-        await new Promise(resolve => setTimeout(resolve, 500));
-      }
       
       const screenshot = await page.screenshot({
         type: 'jpeg',
-        quality: 90,
+        quality: 95,
         fullPage: true,
-        optimizeForSpeed: false
+        optimizeForSpeed: false,
+        encoding: 'binary'
       });
 
       return Buffer.from(screenshot);
+    } catch (error: any) {
+      console.error('JPG generation error:', error);
+      throw new Error(`JPG generation failed: ${error?.message || 'Unknown error'}`);
     } finally {
       await browser.close();
     }
@@ -432,6 +469,189 @@ class PDFGenerator {
       });
 
       return Buffer.from(pdfBuffer);
+    } finally {
+      await browser.close();
+    }
+  }
+
+  async generateSheetJPG(tableData: any[][]): Promise<Buffer> {
+    const browser = await this.getOptimizedBrowser();
+
+    try {
+      const page = await browser.newPage();
+      
+      // 設定頁面編碼和字符集
+      await page.setExtraHTTPHeaders({
+        'Accept-Language': 'zh-TW,zh;q=0.9',
+        'Accept-Charset': 'UTF-8'
+      });
+      
+      // 設定用戶代理確保中文支援
+      await page.setUserAgent('Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/125.0.0.0 Safari/537.36');
+      
+      // 設定合適的視窗大小
+      await page.setViewport({ width: 1200, height: 800 });
+      
+      // 生成試算表 HTML
+      const html = `
+      <!DOCTYPE html>
+      <html lang="zh-TW">
+      <head>
+          <meta charset="UTF-8">
+          <meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
+          <meta name="viewport" content="width=device-width, initial-scale=1.0">
+          <title>試算表導出</title>
+          <link rel="preconnect" href="https://fonts.googleapis.com">
+          <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+          <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@300;400;500;700&display=swap" rel="stylesheet">
+          <style>
+              * {
+                  margin: 0;
+                  padding: 0;
+                  box-sizing: border-box;
+              }
+              
+              body {
+                  font-family: 'Noto Sans TC', -apple-system, BlinkMacSystemFont, 'PingFang TC', 'Microsoft YaHei', sans-serif;
+                  line-height: 1.6;
+                  color: #333;
+                  background: white;
+                  padding: 20px;
+                  -webkit-font-smoothing: antialiased;
+                  -moz-osx-font-smoothing: grayscale;
+              }
+              
+              .container {
+                  max-width: 100%;
+                  margin: 0 auto;
+                  background: white;
+                  border-radius: 8px;
+                  box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+                  padding: 24px;
+              }
+              
+              .header {
+                  text-align: center;
+                  margin-bottom: 20px;
+                  padding-bottom: 16px;
+                  border-bottom: 2px solid #1976D2;
+              }
+              
+              h1 {
+                  font-size: 24px;
+                  color: #1976D2;
+                  font-weight: 600;
+                  margin-bottom: 8px;
+              }
+              
+              .subtitle {
+                  color: #666;
+                  font-size: 14px;
+              }
+              
+              table {
+                  width: 100%;
+                  border-collapse: collapse;
+                  margin: 20px 0;
+                  background: white;
+                  font-size: 12px;
+              }
+              
+              th, td {
+                  border: 1px solid #ddd;
+                  padding: 8px 12px;
+                  text-align: left;
+                  vertical-align: top;
+                  word-break: break-word;
+                  hyphens: auto;
+              }
+              
+              th {
+                  background: #f8f9fa;
+                  font-weight: 600;
+                  color: #495057;
+              }
+              
+              tr:nth-child(even) {
+                  background: #f8f9fa;
+              }
+              
+              .footer {
+                  text-align: center;
+                  margin-top: 20px;
+                  padding-top: 16px;
+                  border-top: 1px solid #eee;
+                  font-size: 12px;
+                  color: #666;
+              }
+          </style>
+      </head>
+      <body>
+          <div class="container">
+              <div class="header">
+                  <h1>泰玩客 - 試算表導出</h1>
+                  <div class="subtitle">生成時間：${new Date().toLocaleString('zh-TW')}</div>
+              </div>
+              
+              <table>
+                  ${tableData.map((row, rowIndex) => 
+                      `<tr>
+                          ${row.map((cell, cellIndex) => {
+                              const tag = rowIndex === 0 ? 'th' : 'td';
+                              const cellContent = String(cell || '').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+                              return `<${tag}>${cellContent}</${tag}>`;
+                          }).join('')}
+                      </tr>`
+                  ).join('')}
+              </table>
+              
+              <div class="footer">
+                  共 ${tableData.length} 行資料 · 緣點旅行社股份有限公司
+              </div>
+          </div>
+      </body>
+      </html>
+      `;
+      
+      // 確保 HTML 內容以正確編碼載入
+      await page.setContent(html, { 
+        waitUntil: 'domcontentloaded',
+        timeout: 30000 
+      });
+      
+      // 注入 CSS 確保字體正確載入
+      await page.addStyleTag({
+        content: `
+          @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@300;400;500;700&display=swap');
+          * { 
+            font-family: 'Noto Sans TC', -apple-system, BlinkMacSystemFont, 'PingFang TC', 'Microsoft YaHei', sans-serif !important;
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+          }
+        `
+      });
+      
+      // 等待字體和圖片加載完成
+      await Promise.all([
+        page.evaluate(() => document.fonts ? document.fonts.ready : Promise.resolve()),
+        new Promise(resolve => setTimeout(resolve, 2000))
+      ]);
+      
+      // 等待網路資源完成
+      await new Promise(resolve => setTimeout(resolve, 1000));
+      
+      const screenshot = await page.screenshot({
+        type: 'jpeg',
+        quality: 95,
+        fullPage: true,
+        optimizeForSpeed: false,
+        encoding: 'binary'
+      });
+
+      return Buffer.from(screenshot);
+    } catch (error: any) {
+      console.error('Sheet JPG generation error:', error);
+      throw new Error(`Sheet JPG generation failed: ${error?.message || 'Unknown error'}`);
     } finally {
       await browser.close();
     }

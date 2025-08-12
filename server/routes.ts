@@ -10,7 +10,7 @@ import { emailService } from "./emailService";
 
 export async function registerRoutes(app: Express): Promise<Server> {
   
-  // Sheet tool export route (place early to avoid conflicts)
+  // Sheet tool export route (unified with PDF generator)
   app.post("/api/export/sheet/jpg", async (req, res) => {
     try {
       const { tableData } = req.body;
@@ -20,210 +20,29 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return;
       }
 
-      // Generate HTML for the table with company logo
-      const html = `
-        <!DOCTYPE html>
-        <html lang="zh-TW">
-        <head>
-          <meta charset="utf-8">
-          <meta name="viewport" content="width=device-width, initial-scale=1.0">
-          <style>
-            @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&display=swap');
-            
-            body { 
-              font-family: 'Noto Sans TC', 'Microsoft JhengHei UI', 'Microsoft JhengHei', 'PingFang TC', 'Helvetica Neue', Arial, sans-serif; 
-              margin: 20px; 
-              background: white;
-              -webkit-font-smoothing: antialiased;
-              -moz-osx-font-smoothing: grayscale;
-            }
-            .header {
-              display: flex;
-              align-items: center;
-              margin-bottom: 20px;
-              padding-bottom: 15px;
-              border-bottom: 2px solid #3b82f6;
-            }
-            .logo {
-              width: 48px;
-              height: 48px;
-              background: linear-gradient(135deg, #3b82f6 0%, #1d4ed8 100%);
-              border-radius: 8px;
-              display: flex;
-              align-items: center;
-              justify-content: center;
-              color: white;
-              font-size: 24px;
-              font-weight: bold;
-              margin-right: 16px;
-              box-shadow: 0 2px 4px rgba(0,0,0,0.1);
-              flex-shrink: 0;
-            }
-            .company-info h1 {
-              margin: 0;
-              font-size: 24px;
-              color: #1f2937;
-            }
-            .company-info p {
-              margin: 4px 0 0 0;
-              color: #6b7280;
-              font-size: 14px;
-            }
-            table { 
-              border-collapse: collapse; 
-              width: 100%; 
-              margin-top: 20px;
-              box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
-            }
-            td, th { 
-              border: 1px solid #d1d5db; 
-              padding: 12px 8px; 
-              text-align: left; 
-              vertical-align: top;
-            }
-            th { 
-              background-color: #f3f4f6; 
-              font-weight: bold; 
-              color: #374151;
-            }
-            tr:nth-child(even) { 
-              background-color: #f9fafb; 
-            }
-            .footer {
-              margin-top: 20px;
-              text-align: center;
-              color: #9ca3af;
-              font-size: 12px;
-              border-top: 1px solid #e5e7eb;
-              padding-top: 10px;
-            }
-          </style>
-        </head>
-        <body>
-          <div class="header">
-            <div class="logo">✈</div>
-            <div class="company-info">
-              <h1>泰玩客</h1>
-              <p>專業旅遊服務 | 客製化行程規劃</p>
-            </div>
-          </div>
-          
-          <table>
-            ${tableData.map((row: string[], index: number) => `
-              <tr>
-                ${row.map((cell: string) => `<${index === 0 ? 'th' : 'td'}>${cell || ''}</${index === 0 ? 'th' : 'td'}>`).join('')}
-              </tr>
-            `).join('')}
-          </table>
-          
-          <div class="footer">
-            導出時間：${new Date().toLocaleString('zh-TW')} | 極致旅行社 試算表工具
-          </div>
-        </body>
-        </html>
-      `;
+      console.log(`Generating sheet JPG for table with ${tableData.length} rows`);
 
-      // Use optimized browser launch with fallback for deployment environment
-      let browser;
-      const nixExecutablePath = '/nix/store/zi4f80l169xlmivz8vja8wlphq74qqk0-chromium-125.0.6422.141/bin/chromium-browser';
+      // Use the unified PDF generator for sheet JPG export
+      const jpgBuffer = await pdfGenerator.generateSheetJPG(tableData);
+
+      // 設置適當的響應標頭
+      res.setHeader('Content-Type', 'image/jpeg');
+      res.setHeader('Content-Disposition', 'attachment; filename=sheet-export.jpg');
+      res.setHeader('Content-Length', jpgBuffer.length.toString());
+      res.setHeader('Cache-Control', 'no-cache');
+      res.setHeader('Access-Control-Allow-Origin', '*');
+      res.setHeader('Access-Control-Expose-Headers', 'Content-Disposition');
       
-      try {
-        browser = await puppeteer.launch({
-          headless: true,
-          timeout: 30000,
-          args: [
-            '--no-sandbox', 
-            '--disable-setuid-sandbox',
-            '--disable-dev-shm-usage',
-            '--disable-accelerated-2d-canvas',
-            '--no-first-run',
-            '--no-zygote',
-            '--single-process',
-            '--disable-gpu',
-            '--disable-extensions',
-            '--disable-background-timer-throttling',
-            '--disable-backgrounding-occluded-windows',
-            '--disable-renderer-backgrounding',
-            '--disable-features=TranslateUI',
-            '--disable-ipc-flooding-protection',
-            '--memory-pressure-off',
-            '--max_old_space_size=4096'
-          ],
-          executablePath: nixExecutablePath
-        });
-      } catch (error) {
-        console.error("Failed to launch browser with Nix path, trying default:", error);
-        // Fallback to default Puppeteer browser
-        browser = await puppeteer.launch({
-          headless: true,
-          timeout: 30000,
-          args: [
-            '--no-sandbox',
-            '--disable-setuid-sandbox',
-            '--disable-dev-shm-usage',
-            '--disable-accelerated-2d-canvas',
-            '--no-first-run',
-            '--disable-gpu',
-            '--disable-extensions',
-            '--memory-pressure-off'
-          ]
-        });
-      }
-
-      try {
-        const page = await browser.newPage();
-        
-        // Optimize page settings for faster rendering
-        await page.setViewport({ 
-          width: 1200, 
-          height: 800,
-          deviceScaleFactor: 1
-        });
-        
-        // Set content with optimized wait strategy
-        await page.setContent(html, { 
-          waitUntil: 'domcontentloaded', // Faster than networkidle0
-          timeout: 15000
-        });
-        
-        // Minimal wait for CSS to apply (reduced from 1000ms)
-        await new Promise(resolve => setTimeout(resolve, 300));
-        
-        // Quick screenshot with optimized settings
-        const screenshot = await page.screenshot({ 
-          type: 'jpeg', 
-          quality: 85, // Reduced quality for faster processing
-          fullPage: true,
-          optimizeForSpeed: true // Enable speed optimization
-        });
-
-        // 設置適當的響應標頭
-        res.setHeader('Content-Type', 'image/jpeg');
-        res.setHeader('Content-Disposition', 'attachment; filename=sheet-export.jpg');
-        res.setHeader('Content-Length', screenshot.length.toString());
-        res.setHeader('Cache-Control', 'no-cache');
-        res.setHeader('Access-Control-Allow-Origin', '*');
-        res.setHeader('Access-Control-Expose-Headers', 'Content-Disposition');
-        
-        res.send(Buffer.from(screenshot));
-      } finally {
-        // Ensure browser closes even if screenshot fails
-        await browser.close();
-      }
+      res.send(jpgBuffer);
     } catch (error: any) {
       console.error('Sheet JPG export error:', error);
-      console.error('Error details:', {
-        message: error?.message,
-        stack: error?.stack,
-        environment: process.env.NODE_ENV,
-        chromiumPath: '/nix/store/zi4f80l169xlmivz8vja8wlphq74qqk0-chromium-125.0.6422.141/bin/chromium-browser'
-      });
       res.status(500).json({ 
         message: "JPG 導出失敗", 
         error: process.env.NODE_ENV === 'development' ? error?.message : undefined 
       });
     }
   });
+
   
   // Orders endpoints
   app.post("/api/orders", async (req, res) => {
