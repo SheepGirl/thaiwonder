@@ -64,7 +64,11 @@ export default function CalendarPage() {
 
   // 手動發送明日總覽
   const sendTomorrowSummaryMutation = useMutation({
-    mutationFn: () => apiRequest("/api/scheduler/send-now", { method: "POST" }),
+    mutationFn: async () => {
+      return await apiRequest("/api/scheduler/send-now", {
+        method: "POST"
+      });
+    },
     onSuccess: () => {
       toast({ title: "成功", description: "明日用車總覽已發送至 support@thaiwonder.tw" });
     },
