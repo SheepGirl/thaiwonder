@@ -216,7 +216,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         message: error?.message,
         stack: error?.stack,
         environment: process.env.NODE_ENV,
-        chromiumPath: nixExecutablePath
+        chromiumPath: '/nix/store/zi4f80l169xlmivz8vja8wlphq74qqk0-chromium-125.0.6422.141/bin/chromium-browser'
       });
       res.status(500).json({ 
         message: "JPG 導出失敗", 

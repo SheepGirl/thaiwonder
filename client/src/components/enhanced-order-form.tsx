@@ -67,6 +67,8 @@ export default function EnhancedOrderForm({ onOrderCreated }: EnhancedOrderFormP
       form.reset();
       queryClient.invalidateQueries({ queryKey: ["/api/orders"] });
       queryClient.invalidateQueries({ queryKey: ["/api/stats"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/calendar"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/reminders/pending"] });
       onOrderCreated?.(order);
     },
     onError: (error: any) => {
