@@ -133,15 +133,39 @@ export default function OrdersPage() {
 
   const getStatusBadge = (status: string) => {
     const statusMap = {
-      "待確認": { label: "待確認", className: "bg-yellow-100 text-yellow-800" },
-      "已匯款": { label: "已匯款", className: "bg-green-100 text-green-800" },
-      "已下單": { label: "已下單", className: "bg-blue-100 text-blue-800" },
-      "已取消": { label: "已取消", className: "bg-red-100 text-red-800" }
+      "待確認": { 
+        label: "待確認", 
+        className: "bg-amber-100 text-amber-800 border-amber-200 hover:bg-amber-200 font-medium" 
+      },
+      "已匯款": { 
+        label: "已匯款", 
+        className: "bg-emerald-100 text-emerald-800 border-emerald-200 hover:bg-emerald-200 font-medium" 
+      },
+      "已下單": { 
+        label: "已下單", 
+        className: "bg-blue-100 text-blue-800 border-blue-200 hover:bg-blue-200 font-medium" 
+      },
+      "已確認": { 
+        label: "已確認", 
+        className: "bg-cyan-100 text-cyan-800 border-cyan-200 hover:bg-cyan-200 font-medium" 
+      },
+      "已完成": { 
+        label: "已完成", 
+        className: "bg-green-100 text-green-800 border-green-200 hover:bg-green-200 font-medium" 
+      },
+      "已取消": { 
+        label: "已取消", 
+        className: "bg-red-100 text-red-800 border-red-200 hover:bg-red-200 font-medium" 
+      },
+      "延期": { 
+        label: "延期", 
+        className: "bg-orange-100 text-orange-800 border-orange-200 hover:bg-orange-200 font-medium" 
+      }
     };
     
     const statusInfo = statusMap[status as keyof typeof statusMap] || statusMap["待確認"];
     return (
-      <Badge className={statusInfo.className}>
+      <Badge variant="outline" className={statusInfo.className}>
         {statusInfo.label}
       </Badge>
     );
