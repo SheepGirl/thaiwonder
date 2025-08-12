@@ -41,9 +41,7 @@ export default function CalendarPage() {
   // 發送所有提醒郵件
   const sendAllRemindersMutation = useMutation({
     mutationFn: async () => {
-      return await apiRequest("/api/reminders/send", {
-        method: "POST",
-      });
+      return await apiRequest("/api/reminders/send", "POST");
     },
     onSuccess: (data) => {
       toast({
@@ -65,9 +63,7 @@ export default function CalendarPage() {
   // 手動發送明日總覽
   const sendTomorrowSummaryMutation = useMutation({
     mutationFn: async () => {
-      return await apiRequest("/api/scheduler/send-now", {
-        method: "POST"
-      });
+      return await apiRequest("/api/scheduler/send-now", "POST");
     },
     onSuccess: () => {
       toast({ title: "成功", description: "明日用車總覽已發送至 support@thaiwonder.tw" });
