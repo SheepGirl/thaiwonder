@@ -511,6 +511,9 @@ export class DatabaseStorage implements IStorage {
       terms: insertOrder.terms || "",
       notes: insertOrder.notes || "",
       source: insertOrder.source || "網站",
+      vehicleDates: insertOrder.vehicleDates || [],
+      // 確保 vehicleDate 有值，用第一個日期作為主要日期
+      vehicleDate: insertOrder.vehicleDate || (insertOrder.vehicleDates && insertOrder.vehicleDates.length > 0 ? insertOrder.vehicleDates[0] : ""),
     };
 
     const [order] = await db.insert(orders).values(orderData).returning();
@@ -653,7 +656,17 @@ export class DatabaseStorage implements IStorage {
 
   // Vehicle reminders
   async getOrdersForDate(date: string): Promise<Order[]> {
-    return await db.select().from(orders).where(eq(orders.vehicleDate, date));
+    // 查找主要用車日期匹配的訂單，或者多日期中包含該日期的訂單
+    const allOrders = await db.select().from(orders);
+    return allOrders.filter(order => {
+      // 檢查主要用車日期
+      if (order.vehicleDate === date) return true;
+      // 檢查多日期陣列
+      if (order.vehicleDates && Array.isArray(order.vehicleDates)) {
+        return order.vehicleDates.includes(date);
+      }
+      return false;
+    });
   }
 
   async getOrdersByDate(date: string): Promise<Order[]> {
@@ -665,11 +678,24 @@ export class DatabaseStorage implements IStorage {
     tomorrow.setDate(tomorrow.getDate() + 1);
     const tomorrowStr = tomorrow.toISOString().split('T')[0];
     
-    return await db.select().from(orders).where(
-      and(
-        eq(orders.vehicleDate, tomorrowStr)
-      )
-    ).then(results => results.filter(order => !order.reminderSent));
+    // 獲取所有未發送提醒的訂單
+    const allOrders = await db.select().from(orders);
+    
+    // 篩選出明天有用車且未發送提醒的訂單
+    return allOrders.filter(order => {
+      // 檢查是否已發送提醒
+      if (order.reminderSent) return false;
+      
+      // 檢查主要用車日期
+      if (order.vehicleDate === tomorrowStr) return true;
+      
+      // 檢查多日期陣列
+      if (order.vehicleDates && Array.isArray(order.vehicleDates)) {
+        return order.vehicleDates.includes(tomorrowStr);
+      }
+      
+      return false;
+    });
   }
 
   async markReminderSent(orderId: string): Promise<Order | undefined> {

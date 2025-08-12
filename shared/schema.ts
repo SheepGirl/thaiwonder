@@ -14,7 +14,8 @@ export const orders = pgTable("orders", {
   tripCode: text("trip_code").notNull(),
   startDate: text("start_date").notNull(),
   endDate: text("end_date").notNull(),
-  vehicleDate: text("vehicle_date").notNull().default(""), // 用車日期
+  vehicleDates: json("vehicle_dates").notNull().$type<string[]>().default(sql`'[]'::json`), // 用車日期（多日期）
+  vehicleDate: text("vehicle_date").notNull().default(""), // 主要用車日期（向後兼容）
   costPrice: text("cost_price").notNull(),
   sellingPrice: text("selling_price").notNull(),
   profit: text("profit").notNull(),

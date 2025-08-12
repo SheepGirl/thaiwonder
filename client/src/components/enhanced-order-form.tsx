@@ -11,6 +11,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { insertOrderSchema } from "@shared/schema";
+import { MultiDatePicker } from "@/components/ui/multi-date-picker";
 import { z } from "zod";
 
 const enhancedOrderSchema = insertOrderSchema;
@@ -37,6 +38,7 @@ export default function EnhancedOrderForm({ onOrderCreated }: EnhancedOrderFormP
       startDate: "",
       endDate: "",
       vehicleDate: "",
+      vehicleDates: [],
       costPrice: "0",
       sellingPrice: "0",
       customerNotes: "",
@@ -301,12 +303,24 @@ export default function EnhancedOrderForm({ onOrderCreated }: EnhancedOrderFormP
                 />
                 <FormField
                   control={form.control}
-                  name="vehicleDate"
+                  name="vehicleDates"
                   render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>用車日期</FormLabel>
+                    <FormItem className="col-span-full">
+                      <FormLabel>用車日期 (可選擇多個日期)</FormLabel>
                       <FormControl>
-                        <Input type="date" {...field} />
+                        <MultiDatePicker
+                          value={field.value || []}
+                          onChange={(dates) => {
+                            field.onChange(dates);
+                            // 同時更新主要用車日期（向後兼容）
+                            if (dates.length > 0) {
+                              form.setValue('vehicleDate', dates[0]);
+                            } else {
+                              form.setValue('vehicleDate', '');
+                            }
+                          }}
+                          placeholder="選擇用車日期"
+                        />
                       </FormControl>
                       <FormMessage />
                     </FormItem>
