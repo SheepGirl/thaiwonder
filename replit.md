@@ -12,20 +12,29 @@ Preferred communication style: Simple, everyday language.
 
 ## Recent Changes (August 12, 2025)
 
-### JPG 輸出功能修復完成 ✅
+### JPG 輸出功能完全修復 ✅
+- **修復日期**: August 12, 2025 (晚間)
+- **問題解決**: 完全修復部署環境中的 JPG 導出功能
+- **關鍵修復**:
+  - 修復 `generateImageFromHTML` 方法調用錯誤
+  - 統一 PDF 生成器服務架構
+  - 新增 `generateSheetJPG` 方法處理試算表導出
+  - 完善前端錯誤處理和中文化錯誤訊息
+  - 優化瀏覽器配置和字體渲染
+- **測試結果**:
+  - 訂單 JPG 導出: ✅ 正常 (92KB, 4.1s)
+  - 試算表 JPG 導出: ✅ 正常 (87KB, 2.9s)
+- **效果**: 兩個 JPG 導出功能現在在開發和部署環境中都穩定運作
+
+### 訂單編輯多日期顯示修復 ✅
 - **修復日期**: August 12, 2025 (下午)
-- **問題解決**: 修復訂單預覽 JPG 輸出中文亂碼和 undefined 錯誤
+- **問題解決**: 修復訂單編輯時用車日期顯示錯誤
 - **技術改進**:
-  - 優化 Puppeteer 字體載入等待機制
-  - 新增 networkidle0 等待網路資源完成
-  - 實作字體準備就緒檢查 (document.fonts.ready)
-  - 調整瀏覽器字體渲染參數
-  - 增加中文編碼標頭設定
-  - 修復前端訂單 ID undefined 錯誤
-  - 移除公司名稱中的英文文字 "Excellence Travel Agency"
-  - 強化 UTF-8 編碼和用戶代理設定
-  - 注入額外 CSS 確保中文字體正確渲染
-- **效果**: JPG 輸出現在能正確顯示中文並穩定運作
+  - 修正 MultiDatePicker 接口問題 (value/onChange)
+  - 編輯時正確初始化用車日期數據
+  - 統一顯示邏輯：多日期優先，單日期備用
+  - 智慧處理空數據情況
+- **效果**: 編輯訂單時用車日期現在正確顯示和處理
 
 ### Gmail 電子郵件服務設定完成 ✅
 - **設定日期**: August 12, 2025 (上午)

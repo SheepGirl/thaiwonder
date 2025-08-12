@@ -763,7 +763,45 @@ class PDFGenerator {
       </html>
     `;
 
-    return this.generateImageFromHTML(html);
+    const browser = await this.getOptimizedBrowser();
+
+    try {
+      const page = await browser.newPage();
+      
+      // Set viewport and encoding
+      await page.setViewport({ 
+        width: 1200, 
+        height: 800,
+        deviceScaleFactor: 2 
+      });
+      
+      // Set user agent for better font rendering
+      await page.setUserAgent('Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/91.0.4472.124 Safari/537.36');
+      
+      // Set content with UTF-8 encoding
+      await page.setContent(html, { 
+        waitUntil: 'networkidle0',
+        timeout: 30000
+      });
+      
+      // Wait for fonts to load
+      await page.evaluate(() => document.fonts.ready);
+      await new Promise(resolve => setTimeout(resolve, 500));
+      
+      // Take screenshot
+      const screenshot = await page.screenshot({ 
+        type: 'jpeg', 
+        quality: 95,
+        fullPage: true
+      });
+
+      return Buffer.from(screenshot);
+    } catch (error: any) {
+      console.error('Sheet JPG generation error:', error);
+      throw new Error(`Sheet JPG generation failed: ${error?.message || 'Unknown error'}`);
+    } finally {
+      await browser.close();
+    }
   }
 }
 
