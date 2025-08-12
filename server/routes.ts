@@ -10,30 +10,60 @@ import { emailService } from "./emailService";
 
 export async function registerRoutes(app: Express): Promise<Server> {
   
-  // Sheet tool export route (unified with PDF generator)
+  // Sheet tool export route with GET support
+  app.get("/api/export/sheet/jpg", async (req, res) => {
+    try {
+      const encodedData = req.query.data as string;
+      if (!encodedData) {
+        return res.status(400).json({ message: "Missing table data" });
+      }
+
+      const tableData = JSON.parse(decodeURIComponent(encodedData));
+      
+      if (!tableData || !Array.isArray(tableData)) {
+        return res.status(400).json({ message: "Invalid table data" });
+      }
+
+      console.log(`Generating sheet JPG for table with ${tableData.length} rows`);
+      const jpgBuffer = await pdfGenerator.generateSheetJPG(tableData);
+      const filename = `sheet-export-${Date.now()}.jpg`;
+
+      res.setHeader('Content-Type', 'image/jpeg');
+      res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
+      res.setHeader('Content-Length', jpgBuffer.length.toString());
+      res.setHeader('Cache-Control', 'no-cache');
+      
+      console.log(`Generated sheet JPG: ${jpgBuffer.length} bytes`);
+      res.end(jpgBuffer, 'binary');
+    } catch (error: any) {
+      console.error('Sheet JPG export error:', error);
+      res.status(500).json({ 
+        message: "JPG 導出失敗", 
+        error: process.env.NODE_ENV === 'development' ? error?.message : undefined 
+      });
+    }
+  });
+
+  // Keep POST method for backward compatibility
   app.post("/api/export/sheet/jpg", async (req, res) => {
     try {
       const { tableData } = req.body;
       
       if (!tableData || !Array.isArray(tableData)) {
-        res.status(400).json({ message: "Invalid table data" });
-        return;
+        return res.status(400).json({ message: "Invalid table data" });
       }
 
       console.log(`Generating sheet JPG for table with ${tableData.length} rows`);
-
-      // Use the unified PDF generator for sheet JPG export
       const jpgBuffer = await pdfGenerator.generateSheetJPG(tableData);
+      const filename = `sheet-export-${Date.now()}.jpg`;
 
-      // 設置適當的響應標頭
       res.setHeader('Content-Type', 'image/jpeg');
-      res.setHeader('Content-Disposition', 'attachment; filename=sheet-export.jpg');
+      res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
       res.setHeader('Content-Length', jpgBuffer.length.toString());
       res.setHeader('Cache-Control', 'no-cache');
-      res.setHeader('Access-Control-Allow-Origin', '*');
-      res.setHeader('Access-Control-Expose-Headers', 'Content-Disposition');
       
-      res.send(jpgBuffer);
+      console.log(`Generated sheet JPG: ${jpgBuffer.length} bytes`);
+      res.end(jpgBuffer, 'binary');
     } catch (error: any) {
       console.error('Sheet JPG export error:', error);
       res.status(500).json({ 
@@ -268,16 +298,22 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const order = await storage.getOrder(req.params.orderId);
       if (!order) {
-        res.status(404).json({ message: "Order not found" });
-        return;
+        return res.status(404).json({ message: "Order not found" });
       }
 
+      console.log(`Starting JPG export for order: ${req.params.orderId}`);
       const settings = await storage.getSystemSettings();
       const jpgBuffer = await pdfGenerator.generateJPG(order, settings);
+      const filename = `confirmation-${order.id}.jpg`;
+      
+      console.log(`JPG generated successfully: ${jpgBuffer.length} bytes`);
       
       res.setHeader('Content-Type', 'image/jpeg');
-      res.setHeader('Content-Disposition', `attachment; filename="confirmation-${order.id}.jpg"`);
-      res.send(jpgBuffer);
+      res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
+      res.setHeader('Content-Length', jpgBuffer.length.toString());
+      res.setHeader('Cache-Control', 'no-cache');
+      
+      res.end(jpgBuffer, 'binary');
     } catch (error) {
       console.error("JPG generation error:", error);
       res.status(500).json({ 

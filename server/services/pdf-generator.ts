@@ -407,7 +407,7 @@ class PDFGenerator {
       console.log('Content set, waiting for fonts...');
       
       // 減少字體等待時間
-      await page.waitForTimeout(200);
+      await new Promise(resolve => setTimeout(resolve, 200));
       console.log('Taking screenshot...');
       
       const screenshot = await page.screenshot({

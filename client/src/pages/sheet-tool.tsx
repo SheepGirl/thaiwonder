@@ -170,7 +170,7 @@ export default function SheetToolPage() {
     }
   };
 
-  const exportToJPG = async () => {
+  const exportToJPG = () => {
     if (tableData.length === 0) {
       toast({
         title: "錯誤",
@@ -185,125 +185,42 @@ export default function SheetToolPage() {
     // 顯示進度提示
     toast({
       title: "正在生成 JPG...",
-      description: "請稍候，表格圖片生成中",
+      description: "點擊下載連結後，請稍候表格圖片生成",
     });
 
     try {
-      const controller = new AbortController();
-      const timeoutId = setTimeout(() => controller.abort(), 60000); // 60秒超時
-
-      const response = await fetch('/api/export/sheet/jpg', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({ tableData }),
-        signal: controller.signal,
-      });
-
-      clearTimeout(timeoutId);
-
-      if (!response.ok) {
-        let errorText;
-        try {
-          const responseText = await response.text();
-          errorText = responseText || `HTTP ${response.status}`;
-        } catch {
-          errorText = `HTTP ${response.status}`;
-        }
-        throw new Error(`導出失敗 ${response.status}: ${errorText}`);
-      }
-
-      const contentType = response.headers.get('content-type');
-      console.log('Response content type:', contentType);
+      // 使用 GET 請求和 URL 參數，避免 POST body 的複雜性
+      const encodedData = encodeURIComponent(JSON.stringify(tableData));
+      const downloadUrl = `/api/export/sheet/jpg?data=${encodedData}`;
       
-      const blob = await response.blob();
-      console.log('Blob received:', blob.size, 'bytes, type:', blob.type);
-      
-      // 檢查 blob 是否有效
-      if (!blob || blob.size === 0) {
-        throw new Error('Downloaded file is empty');
-      }
-      
-      // 更安全的下載方式
-      const url = window.URL.createObjectURL(blob);
-      const fileName = `sheet-export-${Date.now()}.jpg`;
-      
-      try {
-        // 使用現代瀏覽器的下載API
-        if (navigator.userAgent.includes('Chrome') && 'showSaveFilePicker' in window) {
-          // Chrome的文件系統訪問API (如果支持)
-          const fileHandle = await (window as any).showSaveFilePicker({
-            suggestedName: fileName,
-            types: [{
-              description: 'JPEG images',
-              accept: { 'image/jpeg': ['.jpg'] },
-            }],
-          }).catch(() => null);
-          
-          if (fileHandle) {
-            const writable = await fileHandle.createWritable();
-            await writable.write(blob);
-            await writable.close();
-            window.URL.revokeObjectURL(url);
-            
-            toast({
-              title: "JPG 下載成功",
-              description: `表格圖片已保存為 ${fileName}`,
-            });
-            return;
-          }
-        }
-      } catch (e) {
-        console.log('Modern download API not available, using fallback');
-      }
-      
-      // 傳統下載方式（備用）
+      // 創建隱藏的超連結並觸發點擊
       const a = document.createElement('a');
       a.style.display = 'none';
-      a.href = url;
-      a.download = fileName;
-      a.target = '_blank'; // 在部署環境中可能有幫助
+      a.href = downloadUrl;
+      a.target = '_blank'; // 在新分頁開啟，避免阻塞當前頁面
       
       document.body.appendChild(a);
-      
-      // 使用用戶事件觸發下載
       a.click();
+      document.body.removeChild(a);
       
-      // 清理（延遲更長時間確保下載完成）
+      // 延遲提示下載開始
       setTimeout(() => {
-        window.URL.revokeObjectURL(url);
-        if (document.body.contains(a)) {
-          document.body.removeChild(a);
-        }
+        toast({
+          title: "下載開始",
+          description: "表格 JPG 下載已開始，請稍候生成完成",
+        });
+        setIsProcessing(false);
       }, 1000);
 
-      toast({
-        title: "JPG 下載成功",
-        description: `表格圖片 ${fileName} 已開始下載`,
-      });
     } catch (error: any) {
-      console.error('JPG export error:', error);
-      console.error('Error details:', {
-        name: error?.name,
-        message: error?.message,
-        stack: error?.stack
-      });
-      
-      let errorMessage = "無法下載 JPG 檔案，請稍後再試";
-      if (error?.name === 'AbortError') {
-        errorMessage = "請求超時，請重試";
-      } else if (error?.message) {
-        errorMessage = error.message;
-      }
+      setIsProcessing(false);
+      console.error('Export error:', error);
       
       toast({
         title: "JPG 下載失敗",
-        description: errorMessage,
+        description: "JPG 導出失敗，請稍後再試",
         variant: "destructive",
       });
-    } finally {
-      setIsProcessing(false);
     }
   };
 

@@ -78,86 +78,41 @@ export default function OrdersPage() {
     },
   });
 
-  const handleExport = async (orderId: string, format: 'pdf' | 'jpg' | 'quote') => {
+  const handleExport = (orderId: string, format: 'pdf' | 'jpg' | 'quote') => {
     try {
       // 顯示進度提示
       toast({
         title: format === 'jpg' ? "正在生成 JPG..." : format === 'quote' ? "正在生成報價單..." : "正在生成 PDF...",
-        description: "請稍候，檔案生成中",
+        description: "點擊下載連結後，請稍候檔案生成",
       });
 
-      // 創建 AbortController 處理超時
-      const controller = new AbortController();
-      const timeoutId = setTimeout(() => controller.abort(), 60000); // 60 秒超時
-
-      const response = await fetch(`/api/export/${orderId}/${format}`, {
-        method: 'POST',
-        signal: controller.signal,
-      });
-
-      clearTimeout(timeoutId);
+      // 使用直接超連結下載，避免 JavaScript 超時問題
+      const downloadUrl = `/api/export/${orderId}/${format}`;
       
-      if (!response.ok) {
-        let errorText;
-        try {
-          const responseText = await response.text();
-          errorText = responseText || `HTTP ${response.status}`;
-        } catch {
-          errorText = `HTTP ${response.status}`;
-        }
-        throw new Error(`導出失敗 ${response.status}: ${errorText}`);
-      }
-      
-      const blob = await response.blob();
-      
-      // 檢查 blob 是否有效
-      if (!blob || blob.size === 0) {
-        throw new Error('Downloaded file is empty');
-      }
-      
-      const url = window.URL.createObjectURL(blob);
+      // 創建隱藏的超連結並觸發點擊
       const a = document.createElement('a');
       a.style.display = 'none';
-      a.href = url;
-      
-      const fileExtension = format === 'pdf' ? 'pdf' : format === 'jpg' ? 'jpg' : 'pdf';
-      const fileName = format === 'quote' ? `quote-${orderId}.${fileExtension}` : `confirmation-${orderId}.${fileExtension}`;
-      a.download = fileName;
+      a.href = downloadUrl;
+      a.target = '_blank'; // 在新分頁開啟，避免阻塞當前頁面
       
       document.body.appendChild(a);
       a.click();
+      document.body.removeChild(a);
       
-      // 清理
+      // 延遲提示下載開始
       setTimeout(() => {
-        window.URL.revokeObjectURL(url);
-        document.body.removeChild(a);
-      }, 100);
-      
-      toast({
-        title: "下載成功",
-        description: `${format === 'quote' ? '報價單' : '確認單'} ${fileName} 已下載完成`,
-      });
+        toast({
+          title: "下載開始",
+          description: `${format === 'quote' ? '報價單' : '確認單'}下載已開始，請稍候生成完成`,
+        });
+      }, 1000);
+
     } catch (error: any) {
       console.error('Export error:', error);
-      console.error('Error details:', {
-        name: error?.name,
-        message: error?.message,
-        stack: error?.stack
-      });
-      
-      let errorMessage = `${format === 'quote' ? '報價單' : '確認單'}下載失敗，請稍後再試`;
-      
-      if (error?.name === 'AbortError') {
-        errorMessage = '下載超時，請稍後再試';
-      } else if (error?.message?.includes('NetworkError') || error?.message?.includes('Failed to fetch')) {
-        errorMessage = '網路連線問題，請檢查網路後重試';
-      } else if (error?.message) {
-        errorMessage = error.message;
-      }
       
       toast({
         title: "下載失敗",
-        description: errorMessage,
+        description: `${format === 'quote' ? '報價單' : '確認單'}下載失敗，請稍後再試`,
         variant: "destructive",
       });
     }
