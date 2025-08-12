@@ -143,19 +143,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.patch("/api/orders/:id", async (req, res) => {
-    try {
-      const updates = req.body;
-      const order = await storage.updateOrder(req.params.id, updates);
-      if (!order) {
-        res.status(404).json({ message: "Order not found" });
-        return;
-      }
-      res.json(order);
-    } catch (error) {
-      res.status(500).json({ message: "Internal server error" });
-    }
-  });
+
 
   app.patch("/api/orders/:id/status", async (req, res) => {
     try {
@@ -274,7 +262,30 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // PDF/JPG export
+  // PDF export
+  // GET method for PDF export (for direct browser access)
+  app.get("/api/export/:orderId/pdf", async (req, res) => {
+    try {
+      const order = await storage.getOrder(req.params.orderId);
+      if (!order) {
+        res.status(404).json({ message: "Order not found" });
+        return;
+      }
+
+      console.log(`Starting PDF export for order: ${req.params.orderId} (GET method)`);
+      const settings = await storage.getSystemSettings();
+      const pdfBuffer = await pdfGenerator.generatePDF(order, settings);
+      
+      res.setHeader('Content-Type', 'application/pdf');
+      res.setHeader('Content-Disposition', `attachment; filename="confirmation-${order.id}.pdf"`);
+      res.send(pdfBuffer);
+    } catch (error) {
+      console.error("PDF generation error:", error);
+      res.status(500).json({ message: "PDF generation failed", error: error instanceof Error ? error.message : "Unknown error" });
+    }
+  });
+
+  // POST method for PDF export (for programmatic access)
   app.post("/api/export/:orderId/pdf", async (req, res) => {
     try {
       const order = await storage.getOrder(req.params.orderId);
@@ -283,6 +294,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return;
       }
 
+      console.log(`Starting PDF export for order: ${req.params.orderId} (POST method)`);
       const settings = await storage.getSystemSettings();
       const pdfBuffer = await pdfGenerator.generatePDF(order, settings);
       
@@ -290,10 +302,43 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.setHeader('Content-Disposition', `attachment; filename="confirmation-${order.id}.pdf"`);
       res.send(pdfBuffer);
     } catch (error) {
+      console.error("PDF generation error:", error);
       res.status(500).json({ message: "PDF generation failed", error: error instanceof Error ? error.message : "Unknown error" });
     }
   });
 
+  // GET method for JPG export (for direct browser access)
+  app.get("/api/export/:orderId/jpg", async (req, res) => {
+    try {
+      const order = await storage.getOrder(req.params.orderId);
+      if (!order) {
+        return res.status(404).json({ message: "Order not found" });
+      }
+
+      console.log(`Starting JPG export for order: ${req.params.orderId} (GET method)`);
+      const settings = await storage.getSystemSettings();
+      const jpgBuffer = await pdfGenerator.generateJPG(order, settings);
+      const filename = `confirmation-${order.id}.jpg`;
+      
+      console.log(`JPG generated successfully: ${jpgBuffer.length} bytes`);
+      
+      res.setHeader('Content-Type', 'image/jpeg');
+      res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
+      res.setHeader('Content-Length', jpgBuffer.length.toString());
+      res.setHeader('Cache-Control', 'no-cache');
+      
+      res.end(jpgBuffer, 'binary');
+    } catch (error) {
+      console.error("JPG generation error:", error);
+      res.status(500).json({ 
+        message: "JPG generation failed", 
+        error: error instanceof Error ? error.message : "Unknown error",
+        stack: error instanceof Error ? error.stack : undefined
+      });
+    }
+  });
+
+  // POST method for JPG export (for programmatic access)
   app.post("/api/export/:orderId/jpg", async (req, res) => {
     try {
       const order = await storage.getOrder(req.params.orderId);
@@ -301,7 +346,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(404).json({ message: "Order not found" });
       }
 
-      console.log(`Starting JPG export for order: ${req.params.orderId}`);
+      console.log(`Starting JPG export for order: ${req.params.orderId} (POST method)`);
       const settings = await storage.getSystemSettings();
       const jpgBuffer = await pdfGenerator.generateJPG(order, settings);
       const filename = `confirmation-${order.id}.jpg`;

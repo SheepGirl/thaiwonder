@@ -12,6 +12,23 @@ Preferred communication style: Simple, everyday language.
 
 ## Recent Changes (August 12, 2025)
 
+### JPG 導出 GET 端點修復 ✅
+- **修復日期**: August 12, 2025 (晚間)
+- **問題解決**: 修復訂單總表中 JPG 下載 404 錯誤
+- **根本原因**: API 端點只支援 POST 請求，但瀏覽器直接訪問 URL 時使用 GET 請求
+- **修復內容**:
+  - 新增 GET 端點 `/api/export/:orderId/jpg` 支援瀏覽器直接訪問
+  - 新增 GET 端點 `/api/export/:orderId/pdf` 保持一致性
+  - 移除重複的 PATCH 路由避免衝突
+  - 修復 TypeScript 類型錯誤確保伺服器正常啟動
+- **測試結果**: 
+  - 檔案大小: 141KB
+  - 生成時間: 1.0 秒
+  - 返回正確的 MIME 類型: `image/jpeg`
+- **效果**: 使用者現在可以通過點擊按鈕或直接訪問 URL 成功下載 JPG 確認單
+
+## Recent Changes (August 12, 2025)
+
 ### JPG 輸出功能完全修復 ✅
 - **修復日期**: August 12, 2025 (晚間)
 - **問題解決**: 完全修復部署環境中的 JPG 導出功能
