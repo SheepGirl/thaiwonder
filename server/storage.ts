@@ -659,12 +659,24 @@ export class DatabaseStorage implements IStorage {
     // 查找主要用車日期匹配的訂單，或者多日期中包含該日期的訂單
     const allOrders = await db.select().from(orders);
     return allOrders.filter(order => {
-      // 檢查主要用車日期
-      if (order.vehicleDate === date) return true;
-      // 檢查多日期陣列
-      if (order.vehicleDates && Array.isArray(order.vehicleDates)) {
+      // 優先檢查多日期陣列（如果存在且非空）
+      if (order.vehicleDates && Array.isArray(order.vehicleDates) && order.vehicleDates.length > 0) {
         return order.vehicleDates.includes(date);
       }
+      
+      // 回退到主要用車日期（如果存在且非空）
+      if (order.vehicleDate && order.vehicleDate.trim() !== '') {
+        return order.vehicleDate === date;
+      }
+      
+      // 最後回退：如果沒有用車日期，檢查是否在行程日期範圍內
+      if (order.startDate && order.endDate) {
+        const orderStart = new Date(order.startDate);
+        const orderEnd = new Date(order.endDate);
+        const checkDate = new Date(date);
+        return checkDate >= orderStart && checkDate <= orderEnd;
+      }
+      
       return false;
     });
   }
@@ -686,12 +698,22 @@ export class DatabaseStorage implements IStorage {
       // 檢查是否已發送提醒
       if (order.reminderSent) return false;
       
-      // 檢查主要用車日期
-      if (order.vehicleDate === tomorrowStr) return true;
-      
-      // 檢查多日期陣列
-      if (order.vehicleDates && Array.isArray(order.vehicleDates)) {
+      // 優先檢查多日期陣列（如果存在且非空）
+      if (order.vehicleDates && Array.isArray(order.vehicleDates) && order.vehicleDates.length > 0) {
         return order.vehicleDates.includes(tomorrowStr);
+      }
+      
+      // 回退到主要用車日期（如果存在且非空）
+      if (order.vehicleDate && order.vehicleDate.trim() !== '') {
+        return order.vehicleDate === tomorrowStr;
+      }
+      
+      // 最後回退：如果沒有用車日期，檢查是否在行程日期範圍內
+      if (order.startDate && order.endDate) {
+        const orderStart = new Date(order.startDate);
+        const orderEnd = new Date(order.endDate);
+        const checkDate = new Date(tomorrowStr);
+        return checkDate >= orderStart && checkDate <= orderEnd;
       }
       
       return false;
