@@ -320,13 +320,17 @@ class PDFGenerator {
         try {
           console.log(`Trying browser path: ${browserPath}`);
           
-          const browser = await puppeteer.launch({
+          const launchOptions: any = {
             headless: true,
             timeout: 30000,
-            args: commonArgs,
-            executablePath: browserPath.startsWith('/') ? browserPath : undefined,
-            ...(browserPath.startsWith('/') ? {} : { channel: browserPath })
-          });
+            args: commonArgs
+          };
+          
+          if (browserPath.startsWith('/')) {
+            launchOptions.executablePath = browserPath;
+          }
+          
+          const browser = await puppeteer.launch(launchOptions);
           
           console.log(`Successfully launched browser with path: ${browserPath}`);
           return browser;
@@ -380,60 +384,40 @@ class PDFGenerator {
   }
 
   async generateJPG(order: Order, settings?: SystemSettings): Promise<Buffer> {
+    console.log('Starting JPG generation for order:', order.id);
+    const startTime = Date.now();
+    
     const browser = await this.getOptimizedBrowser();
+    console.log(`Browser launched in ${Date.now() - startTime}ms`);
 
     try {
       const page = await browser.newPage();
+      console.log('New page created');
       
-      // 設定頁面編碼和字符集
-      await page.setExtraHTTPHeaders({
-        'Accept-Language': 'zh-TW,zh;q=0.9',
-        'Accept-Charset': 'UTF-8'
-      });
+      // 設定頁面大小和超時
+      await page.setViewport({ width: 1200, height: 1600, deviceScaleFactor: 2 });
       
-      // 設定用戶代理確保中文支援
-      await page.setUserAgent('Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/125.0.0.0 Safari/537.36');
+      const html = await this.generateHTML(order, settings, true);
+      console.log('HTML generated, setting content...');
       
-      // 設定合適的視窗大小
-      await page.setViewport({ width: 800, height: 1200 });
-      
-      const html = await this.generateHTML(order, settings, false);
-      
-      // 確保 HTML 內容以正確編碼載入
       await page.setContent(html, { 
         waitUntil: 'domcontentloaded',
-        timeout: 30000 
+        timeout: 10000 
       });
+      console.log('Content set, waiting for fonts...');
       
-      // 注入 CSS 確保字體正確載入
-      await page.addStyleTag({
-        content: `
-          @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@300;400;500;700&display=swap');
-          * { 
-            font-family: 'Noto Sans TC', -apple-system, BlinkMacSystemFont, 'PingFang TC', 'Microsoft YaHei', sans-serif !important;
-            -webkit-font-smoothing: antialiased;
-            -moz-osx-font-smoothing: grayscale;
-          }
-        `
-      });
-      
-      // 等待字體和圖片加載完成
-      await Promise.all([
-        page.evaluate(() => document.fonts ? document.fonts.ready : Promise.resolve()),
-        new Promise(resolve => setTimeout(resolve, 2000))
-      ]);
-      
-      // 等待網路資源完成
-      await new Promise(resolve => setTimeout(resolve, 1000));
+      // 減少字體等待時間
+      await page.waitForTimeout(200);
+      console.log('Taking screenshot...');
       
       const screenshot = await page.screenshot({
         type: 'jpeg',
-        quality: 95,
+        quality: 85,
         fullPage: true,
-        optimizeForSpeed: false,
-        encoding: 'binary'
+        timeout: 15000
       });
-
+      
+      console.log(`JPG generation completed in ${Date.now() - startTime}ms, size: ${screenshot.length} bytes`);
       return Buffer.from(screenshot);
     } catch (error: any) {
       console.error('JPG generation error:', error);

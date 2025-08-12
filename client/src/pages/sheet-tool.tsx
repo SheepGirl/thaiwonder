@@ -190,7 +190,7 @@ export default function SheetToolPage() {
 
     try {
       const controller = new AbortController();
-      const timeoutId = setTimeout(() => controller.abort(), 30000); // 30秒超時
+      const timeoutId = setTimeout(() => controller.abort(), 60000); // 60秒超時
 
       const response = await fetch('/api/export/sheet/jpg', {
         method: 'POST',

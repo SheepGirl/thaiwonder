@@ -86,9 +86,16 @@ export default function OrdersPage() {
         description: "請稍候，檔案生成中",
       });
 
+      // 創建 AbortController 處理超時
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 60000); // 60 秒超時
+
       const response = await fetch(`/api/export/${orderId}/${format}`, {
         method: 'POST',
+        signal: controller.signal,
       });
+
+      clearTimeout(timeoutId);
       
       if (!response.ok) {
         let errorText;
@@ -139,7 +146,12 @@ export default function OrdersPage() {
       });
       
       let errorMessage = `${format === 'quote' ? '報價單' : '確認單'}下載失敗，請稍後再試`;
-      if (error?.message) {
+      
+      if (error?.name === 'AbortError') {
+        errorMessage = '下載超時，請稍後再試';
+      } else if (error?.message?.includes('NetworkError') || error?.message?.includes('Failed to fetch')) {
+        errorMessage = '網路連線問題，請檢查網路後重試';
+      } else if (error?.message) {
         errorMessage = error.message;
       }
       
