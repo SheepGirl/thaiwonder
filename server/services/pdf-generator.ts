@@ -283,7 +283,7 @@ class PDFGenerator {
       
       console.log('Browser launch environment:', { isProduction, isReplit, NODE_ENV: process.env.NODE_ENV });
       
-      // 常用瀏覽器參數
+      // 增強的瀏覽器參數 (部署環境優化)
       const commonArgs = [
         '--no-sandbox',
         '--disable-setuid-sandbox',
@@ -296,24 +296,37 @@ class PDFGenerator {
         '--disable-extensions',
         '--memory-pressure-off',
         '--disable-web-security',
+        '--disable-features=VizDisplayCompositor',
+        '--disable-background-timer-throttling',
+        '--disable-backgrounding-occluded-windows',
+        '--disable-renderer-backgrounding',
+        '--disable-ipc-flooding-protection',
+        '--max_old_space_size=4096',
         '--font-render-hinting=none',
-        '--disable-font-subpixel-positioning'
+        '--disable-font-subpixel-positioning',
+        // 部署環境專用參數
+        ...(isProduction ? ['--disable-software-rasterizer', '--run-all-compositor-stages-before-draw', '--disable-new-content-rendering-timeout'] : [])
       ];
 
-      // 嘗試多種瀏覽器路徑
+      // 嘗試多種瀏覽器路徑 (增強部署環境支援)
       const browserPaths = [
         // Replit 環境中可能的 Chrome 路徑
         '/nix/store/zi4f80l169xlmivz8vja8wlphq74qqk0-chromium-125.0.6422.141/bin/chromium-browser',
         '/usr/bin/google-chrome-stable',
         '/usr/bin/google-chrome',
-        '/usr/bin/chromium-browser',
+        '/usr/bin/chromium-browser', 
         '/usr/bin/chromium',
+        '/opt/google/chrome/google-chrome',
+        '/usr/local/bin/chromium-browser',
+        // Deployment 環境路徑
+        process.env.CHROME_BIN,
+        process.env.GOOGLE_CHROME_BIN,
         // 系統默認路徑
         'google-chrome-stable',
-        'google-chrome',
+        'google-chrome', 
         'chromium-browser',
         'chromium'
-      ];
+      ].filter(Boolean); // 移除 undefined 值
 
       // 嘗試找到可用的瀏覽器
       for (const browserPath of browserPaths) {
@@ -332,10 +345,10 @@ class PDFGenerator {
           
           const browser = await puppeteer.launch(launchOptions);
           
-          console.log(`Successfully launched browser with path: ${browserPath}`);
+          console.log(`Successfully launched browser with path: ${browserPath || 'system default'}`);
           return browser;
-        } catch (pathError) {
-          console.log(`Failed with path ${browserPath}:`, pathError.message);
+        } catch (pathError: any) {
+          console.log(`Failed with path ${browserPath}:`, pathError?.message || 'Unknown error');
           continue;
         }
       }
@@ -348,9 +361,9 @@ class PDFGenerator {
         args: commonArgs
       });
       
-    } catch (error) {
+    } catch (error: any) {
       console.error("All browser launch attempts failed:", error);
-      throw new Error(`無法啟動瀏覽器：${error.message}。請確認 Chrome/Chromium 已正確安裝。`);
+      throw new Error(`無法啟動瀏覽器：${error?.message || 'Unknown error'}。請確認 Chrome/Chromium 已正確安裝。`);
     }
   }
 
@@ -435,8 +448,7 @@ class PDFGenerator {
       const screenshot = await page.screenshot({
         type: 'jpeg',
         quality: 85,
-        fullPage: true,
-        timeout: 15000
+        fullPage: true
       });
       
       console.log(`JPG generation completed in ${Date.now() - startTime}ms, size: ${screenshot.length} bytes`);
@@ -664,153 +676,7 @@ class PDFGenerator {
       await browser.close();
     }
   }
-
-  // Generate JPG for sheet tool
-  async generateSheetJPG(tableData: string[][]): Promise<Buffer> {
-    console.log(`Generating sheet JPG for table with ${tableData.length} rows`);
-    
-    const html = `
-      <!DOCTYPE html>
-      <html lang="zh-TW">
-      <head>
-        <meta charset="utf-8">
-        <meta name="viewport" content="width=device-width, initial-scale=1.0">
-        <style>
-          @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&display=swap');
-          
-          body { 
-            font-family: 'Noto Sans TC', 'Microsoft JhengHei UI', 'Microsoft JhengHei', 'PingFang TC', 'Helvetica Neue', Arial, sans-serif; 
-            margin: 20px; 
-            background: white;
-            -webkit-font-smoothing: antialiased;
-            -moz-osx-font-smoothing: grayscale;
-          }
-          .header {
-            display: flex;
-            align-items: center;
-            margin-bottom: 20px;
-            padding-bottom: 15px;
-            border-bottom: 2px solid #3b82f6;
-          }
-          .logo {
-            width: 48px;
-            height: 48px;
-            background: linear-gradient(135deg, #3b82f6 0%, #1d4ed8 100%);
-            border-radius: 8px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            color: white;
-            font-size: 24px;
-            font-weight: bold;
-            margin-right: 16px;
-            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
-            flex-shrink: 0;
-          }
-          .company-info h1 {
-            margin: 0;
-            font-size: 24px;
-            color: #1f2937;
-          }
-          .company-info p {
-            margin: 4px 0 0 0;
-            color: #6b7280;
-            font-size: 14px;
-          }
-          table { 
-            border-collapse: collapse; 
-            width: 100%; 
-            margin-top: 20px;
-            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
-          }
-          td, th { 
-            border: 1px solid #d1d5db; 
-            padding: 12px 8px; 
-            text-align: left; 
-            vertical-align: top;
-          }
-          th { 
-            background-color: #f3f4f6; 
-            font-weight: bold; 
-            color: #374151;
-          }
-          tr:nth-child(even) { 
-            background-color: #f9fafb; 
-          }
-          .footer {
-            margin-top: 20px;
-            text-align: center;
-            color: #9ca3af;
-            font-size: 12px;
-            border-top: 1px solid #e5e7eb;
-            padding-top: 10px;
-          }
-        </style>
-      </head>
-      <body>
-        <div class="header">
-          <div class="logo">✈</div>
-          <div class="company-info">
-            <h1>泰玩客</h1>
-            <p>專業旅遊服務 | 客製化行程規劃</p>
-          </div>
-        </div>
-        
-        <table>
-          ${tableData.map((row: string[], index: number) => `
-            <tr>
-              ${row.map((cell: string) => `<${index === 0 ? 'th' : 'td'}>${cell || ''}</${index === 0 ? 'th' : 'td'}>`).join('')}
-            </tr>
-          `).join('')}
-        </table>
-        
-        <div class="footer">
-          導出時間：${new Date().toLocaleString('zh-TW')} | 泰玩客 試算表工具
-        </div>
-      </body>
-      </html>
-    `;
-
-    const browser = await this.getOptimizedBrowser();
-
-    try {
-      const page = await browser.newPage();
-      
-      // Set viewport and encoding
-      await page.setViewport({ 
-        width: 1200, 
-        height: 800,
-        deviceScaleFactor: 2 
-      });
-      
-      // Set user agent for better font rendering
-      await page.setUserAgent('Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/91.0.4472.124 Safari/537.36');
-      
-      // Set content with UTF-8 encoding
-      await page.setContent(html, { 
-        waitUntil: 'networkidle0',
-        timeout: 30000
-      });
-      
-      // Wait for fonts to load
-      await page.evaluate(() => document.fonts.ready);
-      await new Promise(resolve => setTimeout(resolve, 500));
-      
-      // Take screenshot
-      const screenshot = await page.screenshot({ 
-        type: 'jpeg', 
-        quality: 95,
-        fullPage: true
-      });
-
-      return Buffer.from(screenshot);
-    } catch (error: any) {
-      console.error('Sheet JPG generation error:', error);
-      throw new Error(`Sheet JPG generation failed: ${error?.message || 'Unknown error'}`);
-    } finally {
-      await browser.close();
-    }
-  }
 }
 
 export const pdfGenerator = new PDFGenerator();
+
