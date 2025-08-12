@@ -62,16 +62,11 @@ export default function CalendarPage() {
     },
   });
 
-  // 發送每日總覽
-  const sendDailySummaryMutation = useMutation({
-    mutationFn: ({ date, email }: { date: string; email: string }) => 
-      apiRequest("/api/calendar/daily-summary", { 
-        method: "POST",
-        body: JSON.stringify({ date, email }),
-        headers: { "Content-Type": "application/json" }
-      }),
+  // 手動發送明日總覽
+  const sendTomorrowSummaryMutation = useMutation({
+    mutationFn: () => apiRequest("/api/scheduler/send-now", { method: "POST" }),
     onSuccess: () => {
-      toast({ title: "成功", description: "每日用車總覽已發送" });
+      toast({ title: "成功", description: "明日用車總覽已發送至 support@thaiwonder.tw" });
     },
     onError: (error) => {
       toast({ title: "發送失敗", description: error.message, variant: "destructive" });
@@ -336,20 +331,22 @@ export default function CalendarPage() {
                 
                 {emailStatus?.configured && (
                   <div className="text-sm">
-                    <div className="font-medium text-gray-700 mb-1">每日總覽發送</div>
-                    <Button
-                      onClick={() => sendDailySummaryMutation.mutate({ 
-                        date: selectedDate || new Date().toISOString().split('T')[0], 
-                        email: 'support@thaiwonder.tw' 
-                      })}
-                      disabled={sendDailySummaryMutation.isPending}
-                      variant="outline"
-                      size="sm"
-                      className="text-xs"
-                    >
-                      <Mail className="h-3 w-3 mr-1" />
-                      {sendDailySummaryMutation.isPending ? "發送中..." : "發送至 support@thaiwonder.tw"}
-                    </Button>
+                    <div className="font-medium text-gray-700 mb-1">自動發送設定</div>
+                    <div className="space-y-2">
+                      <div className="text-xs text-green-600 bg-green-50 p-2 rounded">
+                        ✅ 每日 09:00 自動發送明日用車總覽至 support@thaiwonder.tw
+                      </div>
+                      <Button
+                        onClick={() => sendTomorrowSummaryMutation.mutate()}
+                        disabled={sendTomorrowSummaryMutation.isPending}
+                        variant="outline"
+                        size="sm"
+                        className="text-xs w-full"
+                      >
+                        <Mail className="h-3 w-3 mr-1" />
+                        {sendTomorrowSummaryMutation.isPending ? "發送中..." : "手動測試發送"}
+                      </Button>
+                    </div>
                   </div>
                 )}
               </CardContent>

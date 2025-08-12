@@ -56,6 +56,10 @@ app.use((req, res, next) => {
     serveStatic(app);
   }
 
+  // 啟動定時任務
+  const { scheduler } = await import("./scheduler");
+  scheduler.start();
+
   // ALWAYS serve the app on the port specified in the environment variable PORT
   // Other ports are firewalled. Default to 5000 if not specified.
   // this serves both the API and the client.
@@ -67,5 +71,24 @@ app.use((req, res, next) => {
     reusePort: true,
   }, () => {
     log(`serving on port ${port}`);
+  });
+
+  // 優雅關閉
+  process.on('SIGTERM', () => {
+    console.log('收到 SIGTERM 信號，正在關閉服務...');
+    scheduler.stop();
+    server.close(() => {
+      console.log('服務已關閉');
+      process.exit(0);
+    });
+  });
+
+  process.on('SIGINT', () => {
+    console.log('收到 SIGINT 信號，正在關閉服務...');
+    scheduler.stop();
+    server.close(() => {
+      console.log('服務已關閉');
+      process.exit(0);
+    });
   });
 })();

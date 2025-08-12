@@ -560,6 +560,17 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  app.post("/api/scheduler/send-now", async (req, res) => {
+    try {
+      const { scheduler } = await import("./scheduler");
+      const result = await scheduler.sendNow();
+      res.json(result);
+    } catch (error) {
+      console.error("Error in manual send:", error);
+      res.status(500).json({ message: "Failed to send", error: error.message });
+    }
+  });
+
   // System settings endpoints
   app.get("/api/settings", async (req, res) => {
     try {
