@@ -123,32 +123,52 @@ export async function registerRoutes(app: Express): Promise<Server> {
         </html>
       `;
 
-      // Use the same optimized Chromium path as the PDF generator
-      const executablePath = '/nix/store/zi4f80l169xlmivz8vja8wlphq74qqk0-chromium-125.0.6422.141/bin/chromium-browser';
-
-      const browser = await puppeteer.launch({ 
-        headless: true, // Use headless mode for better performance
-        timeout: 30000, // 30 second timeout
-        args: [
-          '--no-sandbox', 
-          '--disable-setuid-sandbox',
-          '--disable-dev-shm-usage',
-          '--disable-accelerated-2d-canvas',
-          '--no-first-run',
-          '--no-zygote',
-          '--single-process',
-          '--disable-gpu',
-          '--disable-extensions',
-          '--disable-background-timer-throttling',
-          '--disable-backgrounding-occluded-windows',
-          '--disable-renderer-backgrounding',
-          '--disable-features=TranslateUI',
-          '--disable-ipc-flooding-protection',
-          '--memory-pressure-off',
-          '--max_old_space_size=4096'
-        ],
-        executablePath
-      });
+      // Use optimized browser launch with fallback for deployment environment
+      let browser;
+      const nixExecutablePath = '/nix/store/zi4f80l169xlmivz8vja8wlphq74qqk0-chromium-125.0.6422.141/bin/chromium-browser';
+      
+      try {
+        browser = await puppeteer.launch({
+          headless: true,
+          timeout: 30000,
+          args: [
+            '--no-sandbox', 
+            '--disable-setuid-sandbox',
+            '--disable-dev-shm-usage',
+            '--disable-accelerated-2d-canvas',
+            '--no-first-run',
+            '--no-zygote',
+            '--single-process',
+            '--disable-gpu',
+            '--disable-extensions',
+            '--disable-background-timer-throttling',
+            '--disable-backgrounding-occluded-windows',
+            '--disable-renderer-backgrounding',
+            '--disable-features=TranslateUI',
+            '--disable-ipc-flooding-protection',
+            '--memory-pressure-off',
+            '--max_old_space_size=4096'
+          ],
+          executablePath: nixExecutablePath
+        });
+      } catch (error) {
+        console.error("Failed to launch browser with Nix path, trying default:", error);
+        // Fallback to default Puppeteer browser
+        browser = await puppeteer.launch({
+          headless: true,
+          timeout: 30000,
+          args: [
+            '--no-sandbox',
+            '--disable-setuid-sandbox',
+            '--disable-dev-shm-usage',
+            '--disable-accelerated-2d-canvas',
+            '--no-first-run',
+            '--disable-gpu',
+            '--disable-extensions',
+            '--memory-pressure-off'
+          ]
+        });
+      }
 
       try {
         const page = await browser.newPage();
@@ -195,7 +215,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       console.error('Error details:', {
         message: error?.message,
         stack: error?.stack,
-        executablePath: executablePath
+        environment: process.env.NODE_ENV,
+        chromiumPath: nixExecutablePath
       });
       res.status(500).json({ 
         message: "JPG 導出失敗", 
@@ -561,7 +582,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.json(result);
     } catch (error) {
       console.error("Error sending daily summary:", error);
-      res.status(500).json({ message: "Failed to send daily summary", error: error.message });
+      res.status(500).json({ message: "Failed to send daily summary", error: (error as Error)?.message });
     }
   });
 
@@ -572,7 +593,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.json(result);
     } catch (error) {
       console.error("Error in manual send:", error);
-      res.status(500).json({ message: "Failed to send", error: error.message });
+      res.status(500).json({ message: "Failed to send", error: (error as Error)?.message });
     }
   });
 
