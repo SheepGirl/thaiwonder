@@ -292,7 +292,10 @@ class PDFGenerator {
         '--single-process',
         '--disable-gpu',
         '--disable-extensions',
-        '--memory-pressure-off'
+        '--memory-pressure-off',
+        '--disable-web-security',
+        '--font-render-hinting=none',
+        '--disable-font-subpixel-positioning'
       ],
       executablePath
     });
@@ -334,17 +337,33 @@ class PDFGenerator {
       const page = await browser.newPage();
       const html = await this.generateHTML(order, settings, false);
       
-      await page.setContent(html, { 
-        waitUntil: 'domcontentloaded',
-        timeout: 15000 
+      // 設定頁面編碼
+      await page.setExtraHTTPHeaders({
+        'Accept-Language': 'zh-TW,zh;q=0.9',
+        'Accept-Charset': 'UTF-8'
       });
+      
+      await page.setContent(html, { 
+        waitUntil: 'networkidle0',
+        timeout: 20000 
+      });
+      
+      // 設定合適的視窗大小
       await page.setViewport({ width: 800, height: 1200 });
+      
+      // 等待字體加載完成
+      await page.waitForTimeout(1000);
+      
+      // 確保所有圖片和字體都已載入
+      await page.evaluate(() => {
+        return document.fonts.ready;
+      });
       
       const screenshot = await page.screenshot({
         type: 'jpeg',
-        quality: 85,
+        quality: 90,
         fullPage: true,
-        optimizeForSpeed: true
+        optimizeForSpeed: false
       });
 
       return Buffer.from(screenshot);
