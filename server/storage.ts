@@ -2,7 +2,7 @@ import { type Order, type Trip, type Customer, type InsertOrder, type InsertTrip
 import { orders, trips, customers, sheetsSync, systemSettings } from "@shared/schema";
 import { randomUUID } from "crypto";
 import { db } from "./db";
-import { eq, desc } from "drizzle-orm";
+import { eq, desc, and } from "drizzle-orm";
 
 export interface IStorage {
   // Orders
@@ -197,6 +197,8 @@ export class MemStorage implements IStorage {
       internalNotes: insertOrder.internalNotes || null,
       cancellationPolicy: insertOrder.cancellationPolicy || null,
       importantNotes: insertOrder.importantNotes || null,
+      vehicleDate: insertOrder.vehicleDate || "",
+      reminderSent: null,
       createdAt: new Date(),
       updatedAt: new Date(),
     };
@@ -340,7 +342,29 @@ export class MemStorage implements IStorage {
     return this.systemSettings;
   }
 
+  // Vehicle reminders
+  async getOrdersForDate(date: string): Promise<Order[]> {
+    return Array.from(this.orders.values()).filter(order => order.vehicleDate === date);
+  }
 
+  async getOrdersForReminder(): Promise<Order[]> {
+    const tomorrow = new Date();
+    tomorrow.setDate(tomorrow.getDate() + 1);
+    const tomorrowStr = tomorrow.toISOString().split('T')[0];
+    
+    return Array.from(this.orders.values()).filter(order => 
+      order.vehicleDate === tomorrowStr && !order.reminderSent
+    );
+  }
+
+  async markReminderSent(orderId: string): Promise<Order | undefined> {
+    const order = this.orders.get(orderId);
+    if (order) {
+      order.reminderSent = new Date();
+      this.orders.set(orderId, order);
+    }
+    return order;
+  }
 }
 
 export class DatabaseStorage implements IStorage {
@@ -624,6 +648,32 @@ export class DatabaseStorage implements IStorage {
     };
     const [updatedSettings] = await db.update(systemSettings).set(updateData).where(eq(systemSettings.id, "default")).returning();
     return updatedSettings;
+  }
+
+  // Vehicle reminders
+  async getOrdersForDate(date: string): Promise<Order[]> {
+    return await db.select().from(orders).where(eq(orders.vehicleDate, date));
+  }
+
+  async getOrdersForReminder(): Promise<Order[]> {
+    const tomorrow = new Date();
+    tomorrow.setDate(tomorrow.getDate() + 1);
+    const tomorrowStr = tomorrow.toISOString().split('T')[0];
+    
+    return await db.select().from(orders).where(
+      and(
+        eq(orders.vehicleDate, tomorrowStr)
+      )
+    ).then(results => results.filter(order => !order.reminderSent));
+  }
+
+  async markReminderSent(orderId: string): Promise<Order | undefined> {
+    const [updatedOrder] = await db
+      .update(orders)
+      .set({ reminderSent: new Date() })
+      .where(eq(orders.id, orderId))
+      .returning();
+    return updatedOrder;
   }
 }
 

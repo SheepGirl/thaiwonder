@@ -6,6 +6,7 @@ import { z } from "zod";
 import puppeteer from "puppeteer";
 import { googleSheetsService } from "./services/google-sheets";
 import { pdfGenerator } from "./services/pdf-generator";
+import { emailService } from "./emailService";
 
 export async function registerRoutes(app: Express): Promise<Server> {
   
@@ -466,6 +467,67 @@ export async function registerRoutes(app: Express): Promise<Server> {
         monthlyProfit,
         avgProfitMargin: avgProfitMargin.toFixed(1)
       });
+    } catch (error) {
+      res.status(500).json({ message: "Internal server error" });
+    }
+  });
+
+  // Calendar and reminder endpoints
+  app.get("/api/calendar/:date", async (req, res) => {
+    try {
+      const orders = await storage.getOrdersForDate(req.params.date);
+      res.json(orders);
+    } catch (error) {
+      res.status(500).json({ message: "Internal server error" });
+    }
+  });
+
+  app.post("/api/reminders/send", async (req, res) => {
+    try {
+      const ordersForReminder = await storage.getOrdersForReminder();
+      const results = [];
+
+      for (const order of ordersForReminder) {
+        if (order.customerEmail) {
+          const emailHtml = emailService.generateVehicleReminderEmail(
+            order.customerName,
+            order.tripName,
+            order.vehicleDate
+          );
+
+          const emailSent = await emailService.sendEmail({
+            to: order.customerEmail,
+            subject: `🚌 用車提醒 - ${order.tripName} (${order.vehicleDate})`,
+            html: emailHtml
+          });
+
+          if (emailSent) {
+            await storage.markReminderSent(order.id);
+            results.push({ orderId: order.id, status: 'sent' });
+          } else {
+            results.push({ orderId: order.id, status: 'failed' });
+          }
+        } else {
+          results.push({ orderId: order.id, status: 'no_email' });
+        }
+      }
+
+      res.json({
+        message: `Processed ${ordersForReminder.length} orders`,
+        results,
+        emailServiceConfigured: emailService.isConfigured(),
+        configuredService: emailService.getConfiguredService()
+      });
+    } catch (error) {
+      console.error("Reminder sending error:", error);
+      res.status(500).json({ message: "Internal server error" });
+    }
+  });
+
+  app.get("/api/reminders/pending", async (req, res) => {
+    try {
+      const pendingOrders = await storage.getOrdersForReminder();
+      res.json(pendingOrders);
     } catch (error) {
       res.status(500).json({ message: "Internal server error" });
     }

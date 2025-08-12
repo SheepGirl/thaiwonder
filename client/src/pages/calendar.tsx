@@ -2,293 +2,311 @@ import { useState, useEffect } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { Alert, AlertDescription } from "@/components/ui/alert";
 import Navigation from "@/components/navigation";
-import { ChevronLeft, ChevronRight, Calendar, Car, Users, Mail } from "lucide-react";
+import { ChevronLeft, ChevronRight, Calendar, Car, Users, Mail, CheckCircle, AlertTriangle, Info, Send } from "lucide-react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
-
-interface Order {
-  id: string;
-  customerName: string;
-  customerPhone: string;
-  customerEmail: string;
-  passengerCount: number;
-  tripName: string;
-  startDate: string;
-  endDate: string;
-  vehicleDate: string;
-  status: string;
-  reminderSent: string | null;
-}
+import { apiRequest } from "@/lib/queryClient";
+import type { Order } from "@shared/schema";
 
 export default function CalendarPage() {
   const [currentDate, setCurrentDate] = useState(new Date());
+  const [selectedDate, setSelectedDate] = useState<string>("");
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
-  // 獲取訂單資料
-  const { data: orders = [], isLoading } = useQuery<Order[]>({
-    queryKey: ["/api/orders"],
+  // 設定選中的日期為今天
+  useEffect(() => {
+    const today = new Date().toISOString().split('T')[0];
+    setSelectedDate(today);
+  }, []);
+
+  // 獲取特定日期的訂單
+  const { data: dayOrders = [], isLoading: isDayOrdersLoading } = useQuery<Order[]>({
+    queryKey: ["/api/calendar", selectedDate],
+    enabled: !!selectedDate,
   });
 
-  // 發送提醒郵件
-  const sendReminderMutation = useMutation({
-    mutationFn: async (orderId: string) => {
-      const response = await fetch(`/api/orders/${orderId}/remind`, {
-        method: 'POST',
+  // 獲取待發送提醒的訂單
+  const { data: pendingReminders = [], isLoading: isPendingLoading } = useQuery<Order[]>({
+    queryKey: ["/api/reminders/pending"],
+  });
+
+  // 發送所有提醒郵件
+  const sendAllRemindersMutation = useMutation({
+    mutationFn: async () => {
+      return await apiRequest("/api/reminders/send", {
+        method: "POST",
       });
-      if (!response.ok) {
-        throw new Error('Failed to send reminder');
-      }
-      return response.json();
     },
-    onSuccess: () => {
+    onSuccess: (data) => {
       toast({
-        title: "提醒郵件已發送",
-        description: "用車提醒郵件已成功發送給客戶",
+        title: "提醒郵件處理完成",
+        description: `處理了 ${data.results?.length || 0} 個訂單。電子郵件服務：${data.configuredService}`,
       });
-      queryClient.invalidateQueries({ queryKey: ["/api/orders"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/reminders/pending"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/calendar"] });
     },
-    onError: () => {
+    onError: (error: any) => {
       toast({
-        title: "發送失敗",
-        description: "無法發送提醒郵件，請稍後再試",
+        title: "發送失敗", 
+        description: error.message || "無法發送提醒郵件",
         variant: "destructive",
       });
     },
   });
 
-  // 獲取當月日期範圍
-  const getDaysInMonth = (date: Date) => {
-    const year = date.getFullYear();
-    const month = date.getMonth();
+  // 日期導航函數
+  const navigateMonth = (direction: 'prev' | 'next') => {
+    const newDate = new Date(currentDate);
+    if (direction === 'prev') {
+      newDate.setMonth(newDate.getMonth() - 1);
+    } else {
+      newDate.setMonth(newDate.getMonth() + 1);
+    }
+    setCurrentDate(newDate);
+  };
+
+  // 生成日曆日期
+  const generateCalendarDays = () => {
+    const year = currentDate.getFullYear();
+    const month = currentDate.getMonth();
     const firstDay = new Date(year, month, 1);
     const lastDay = new Date(year, month + 1, 0);
-    const daysInMonth = lastDay.getDate();
+    const startDate = new Date(firstDay);
+    startDate.setDate(startDate.getDate() - firstDay.getDay());
     
     const days = [];
-    for (let i = 1; i <= daysInMonth; i++) {
-      days.push(new Date(year, month, i));
+    const currentDateToday = new Date();
+    
+    for (let i = 0; i < 42; i++) {
+      const date = new Date(startDate);
+      date.setDate(startDate.getDate() + i);
+      
+      const dateStr = date.toISOString().split('T')[0];
+      const isCurrentMonth = date.getMonth() === month;
+      const isToday = date.toDateString() === currentDateToday.toDateString();
+      const isSelected = dateStr === selectedDate;
+      
+      days.push({
+        date,
+        dateStr,
+        isCurrentMonth,
+        isToday,
+        isSelected,
+        day: date.getDate()
+      });
     }
+    
     return days;
   };
 
-  // 獲取某日的用車訂單
-  const getOrdersForDate = (date: Date) => {
-    const dateStr = date.toISOString().split('T')[0];
-    return orders.filter(order => order.vehicleDate === dateStr);
-  };
-
-  // 檢查是否需要發送提醒
-  const needsReminder = (order: Order) => {
-    const vehicleDate = new Date(order.vehicleDate);
-    const today = new Date();
-    const tomorrow = new Date(today);
-    tomorrow.setDate(today.getDate() + 1);
-    
-    // 如果用車日期是明天且尚未發送提醒
-    return vehicleDate.toDateString() === tomorrow.toDateString() && !order.reminderSent;
-  };
-
-  const formatDate = (date: Date) => {
-    return date.toLocaleDateString('zh-TW', {
-      year: 'numeric',
-      month: 'long',
-    });
-  };
-
-  const formatDayDate = (date: Date) => {
-    return date.toLocaleDateString('zh-TW', {
-      month: 'short',
-      day: 'numeric',
-      weekday: 'short',
-    });
-  };
-
-  const days = getDaysInMonth(currentDate);
-  const today = new Date();
-
-  const goToPreviousMonth = () => {
-    setCurrentDate(new Date(currentDate.getFullYear(), currentDate.getMonth() - 1, 1));
-  };
-
-  const goToNextMonth = () => {
-    setCurrentDate(new Date(currentDate.getFullYear(), currentDate.getMonth() + 1, 1));
-  };
-
-  if (isLoading) {
-    return (
-      <div className="min-h-screen bg-gray-50">
-        <Navigation />
-        <div className="container mx-auto px-4 py-8">
-          <div className="text-center">載入中...</div>
-        </div>
-      </div>
-    );
-  }
+  const calendarDays = generateCalendarDays();
 
   return (
     <div className="min-h-screen bg-gray-50">
       <Navigation />
-      <div className="container mx-auto px-4 py-8">
-        <div className="max-w-6xl mx-auto">
-          <div className="mb-6">
-            <div className="flex items-center gap-4 mb-4">
-              <div className="w-12 h-12 bg-primary-500 rounded-lg flex items-center justify-center">
-                <Calendar className="h-6 w-6 text-white" />
-              </div>
-              <div>
-                <h1 className="text-2xl font-bold text-gray-900">用車日曆</h1>
-                <p className="text-gray-600">查看每日用車安排並管理提醒通知</p>
-              </div>
-            </div>
+      
+      <div className="max-w-7xl mx-auto p-6 space-y-6">
+        {/* 頁面標題 */}
+        <div className="flex items-center justify-between">
+          <div>
+            <h1 className="text-3xl font-bold text-gray-900 flex items-center gap-2">
+              <Calendar className="h-8 w-8 text-blue-600" />
+              用車日曆管理
+            </h1>
+            <p className="text-gray-600 mt-2">查看每日用車安排並發送提醒通知</p>
           </div>
+          
+          {/* 發送提醒按鈕 */}
+          <div className="flex items-center gap-4">
+            {pendingReminders.length > 0 && (
+              <Badge variant="secondary" className="px-3 py-1">
+                {pendingReminders.length} 個待提醒
+              </Badge>
+            )}
+            <Button
+              onClick={() => sendAllRemindersMutation.mutate()}
+              disabled={sendAllRemindersMutation.isPending || pendingReminders.length === 0}
+              className="bg-blue-600 hover:bg-blue-700"
+            >
+              <Send className="h-4 w-4 mr-2" />
+              {sendAllRemindersMutation.isPending ? "發送中..." : "發送明日提醒"}
+            </Button>
+          </div>
+        </div>
 
-          {/* 月份導航 */}
-          <Card className="mb-6">
-            <CardContent className="p-4">
-              <div className="flex items-center justify-between">
-                <Button variant="outline" onClick={goToPreviousMonth}>
-                  <ChevronLeft className="h-4 w-4" />
-                </Button>
-                <h2 className="text-xl font-semibold">{formatDate(currentDate)}</h2>
-                <Button variant="outline" onClick={goToNextMonth}>
-                  <ChevronRight className="h-4 w-4" />
-                </Button>
-              </div>
-            </CardContent>
-          </Card>
+        {/* 待發送提醒提示 */}
+        {pendingReminders.length > 0 && (
+          <Alert className="border-amber-200 bg-amber-50">
+            <AlertTriangle className="h-4 w-4" />
+            <AlertDescription>
+              有 <strong>{pendingReminders.length}</strong> 筆明日用車訂單尚未發送提醒通知。
+              點擊上方按鈕可一次發送所有提醒郵件。
+            </AlertDescription>
+          </Alert>
+        )}
 
-          {/* 日曆網格 */}
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
-            {days.map((date, index) => {
-              const dayOrders = getOrdersForDate(date);
-              const isToday = date.toDateString() === today.toDateString();
-              const isPast = date < today;
-
-              return (
-                <Card key={index} className={`${isToday ? 'ring-2 ring-primary-500' : ''} ${isPast ? 'opacity-75' : ''}`}>
-                  <CardHeader className="pb-2">
-                    <div className="flex items-center justify-between">
-                      <CardTitle className="text-sm font-medium">
-                        {formatDayDate(date)}
-                        {isToday && <Badge variant="default" className="ml-2 text-xs">今天</Badge>}
-                      </CardTitle>
-                      {dayOrders.length > 0 && (
-                        <Badge variant="secondary">
-                          <Car className="h-3 w-3 mr-1" />
-                          {dayOrders.length}
-                        </Badge>
-                      )}
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          {/* 日曆區域 */}
+          <div className="lg:col-span-2">
+            <Card>
+              <CardHeader>
+                <div className="flex items-center justify-between">
+                  <CardTitle className="flex items-center gap-2">
+                    <Calendar className="h-5 w-5" />
+                    {currentDate.toLocaleDateString('zh-TW', { year: 'numeric', month: 'long' })}
+                  </CardTitle>
+                  <div className="flex gap-2">
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => navigateMonth('prev')}
+                    >
+                      <ChevronLeft className="h-4 w-4" />
+                    </Button>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => navigateMonth('next')}
+                    >
+                      <ChevronRight className="h-4 w-4" />
+                    </Button>
+                  </div>
+                </div>
+              </CardHeader>
+              <CardContent>
+                {/* 星期標題 */}
+                <div className="grid grid-cols-7 gap-1 mb-2">
+                  {['日', '一', '二', '三', '四', '五', '六'].map((day) => (
+                    <div key={day} className="p-2 text-center text-sm font-medium text-gray-500">
+                      {day}
                     </div>
-                  </CardHeader>
-                  <CardContent className="pt-0">
-                    {dayOrders.length === 0 ? (
-                      <p className="text-sm text-gray-500">無用車安排</p>
-                    ) : (
-                      <div className="space-y-2">
-                        {dayOrders.map((order) => (
-                          <div
-                            key={order.id}
-                            className="p-2 bg-gray-50 rounded-lg border text-xs"
-                          >
-                            <div className="flex items-center justify-between mb-1">
-                              <span className="font-medium text-gray-900">
-                                {order.customerName}
-                              </span>
-                              <Badge
-                                variant={order.status === "已確認" ? "default" : "secondary"}
-                                className="text-xs"
-                              >
-                                {order.status}
-                              </Badge>
-                            </div>
-                            <div className="text-gray-600 mb-1">
-                              <Car className="h-3 w-3 inline mr-1" />
-                              {order.tripName}
-                            </div>
-                            <div className="text-gray-600 mb-2">
-                              <Users className="h-3 w-3 inline mr-1" />
-                              {order.passengerCount} 人
-                            </div>
-                            
-                            {needsReminder(order) && (
-                              <Button
-                                size="sm"
-                                variant="outline"
-                                className="w-full text-xs"
-                                onClick={() => sendReminderMutation.mutate(order.id)}
-                                disabled={sendReminderMutation.isPending}
-                              >
-                                <Mail className="h-3 w-3 mr-1" />
-                                發送提醒
-                              </Button>
-                            )}
-                            
-                            {order.reminderSent && (
-                              <div className="text-green-600 text-xs mt-1">
-                                <Mail className="h-3 w-3 inline mr-1" />
-                                已發送提醒
-                              </div>
-                            )}
-                          </div>
-                        ))}
-                      </div>
-                    )}
-                  </CardContent>
-                </Card>
-              );
-            })}
+                  ))}
+                </div>
+                
+                {/* 日曆格子 */}
+                <div className="grid grid-cols-7 gap-1">
+                  {calendarDays.map((day, index) => (
+                    <button
+                      key={index}
+                      onClick={() => setSelectedDate(day.dateStr)}
+                      className={`
+                        p-3 text-sm rounded-lg transition-colors relative min-h-[48px]
+                        ${!day.isCurrentMonth ? 'text-gray-300' : 'text-gray-700'}
+                        ${day.isToday ? 'bg-blue-100 text-blue-700 font-semibold' : ''}
+                        ${day.isSelected ? 'bg-blue-600 text-white' : 'hover:bg-gray-100'}
+                        ${!day.isCurrentMonth ? 'hover:bg-gray-50' : ''}
+                      `}
+                    >
+                      <span className="block">{day.day}</span>
+                    </button>
+                  ))}
+                </div>
+              </CardContent>
+            </Card>
           </div>
 
-          {/* 統計資訊 */}
-          <Card className="mt-6">
-            <CardHeader>
-              <CardTitle>本月統計</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-                <div className="text-center">
-                  <div className="text-2xl font-bold text-primary-600">
-                    {orders.filter(order => {
-                      const vehicleDate = new Date(order.vehicleDate);
-                      return vehicleDate.getMonth() === currentDate.getMonth() &&
-                             vehicleDate.getFullYear() === currentDate.getFullYear();
-                    }).length}
+          {/* 選中日期的訂單詳情 */}
+          <div className="space-y-6">
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <Car className="h-5 w-5 text-blue-600" />
+                  {selectedDate ? `${selectedDate} 用車安排` : '選擇日期'}
+                </CardTitle>
+              </CardHeader>
+              <CardContent>
+                {isDayOrdersLoading ? (
+                  <div className="text-center text-gray-500 py-4">載入中...</div>
+                ) : dayOrders.length === 0 ? (
+                  <div className="text-center text-gray-500 py-8">
+                    <Car className="h-12 w-12 mx-auto mb-2 text-gray-300" />
+                    <p>當日無用車安排</p>
                   </div>
-                  <div className="text-sm text-gray-600">本月用車次數</div>
-                </div>
-                <div className="text-center">
-                  <div className="text-2xl font-bold text-green-600">
-                    {orders.filter(order => {
-                      const vehicleDate = new Date(order.vehicleDate);
-                      return vehicleDate.getMonth() === currentDate.getMonth() &&
-                             vehicleDate.getFullYear() === currentDate.getFullYear() &&
-                             order.status === "已確認";
-                    }).length}
+                ) : (
+                  <div className="space-y-3">
+                    {dayOrders.map((order) => (
+                      <div key={order.id} className="border rounded-lg p-4 space-y-2">
+                        <div className="flex items-start justify-between">
+                          <div>
+                            <h4 className="font-medium text-gray-900">{order.customerName}</h4>
+                            <p className="text-sm text-gray-600">{order.tripName}</p>
+                          </div>
+                          <Badge 
+                            variant={order.status === "已確認" ? "default" : "secondary"}
+                            className="text-xs"
+                          >
+                            {order.status}
+                          </Badge>
+                        </div>
+                        
+                        <div className="flex items-center gap-4 text-sm text-gray-600">
+                          <div className="flex items-center gap-1">
+                            <Users className="h-3 w-3" />
+                            {order.passengerCount}人
+                          </div>
+                          {order.customerEmail && (
+                            <div className="flex items-center gap-1">
+                              <Mail className="h-3 w-3" />
+                              有郵件
+                            </div>
+                          )}
+                        </div>
+
+                        {order.reminderSent && (
+                          <div className="flex items-center gap-1 text-xs text-green-600">
+                            <CheckCircle className="h-3 w-3" />
+                            已發送提醒 ({new Date(order.reminderSent).toLocaleDateString()})
+                          </div>
+                        )}
+                        
+                        <div className="text-xs text-gray-500">
+                          訂單編號：{order.id}
+                        </div>
+                      </div>
+                    ))}
                   </div>
-                  <div className="text-sm text-gray-600">已確認用車</div>
+                )}
+              </CardContent>
+            </Card>
+
+            {/* 系統狀態信息 */}
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <Info className="h-5 w-5 text-blue-600" />
+                  系統狀態
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-3">
+                <div className="text-sm">
+                  <div className="font-medium text-gray-700 mb-1">電子郵件服務</div>
+                  <Badge variant="outline" className="text-xs">
+                    未配置 (需要設定)
+                  </Badge>
+                  <p className="text-xs text-gray-500 mt-1">
+                    需要配置 Gmail、Outlook 或 SMTP 設定才能發送提醒郵件
+                  </p>
                 </div>
-                <div className="text-center">
-                  <div className="text-2xl font-bold text-orange-600">
-                    {orders.filter(order => needsReminder(order)).length}
+                
+                <div className="text-sm">
+                  <div className="font-medium text-gray-700 mb-1">提醒發送時間</div>
+                  <p className="text-xs text-gray-600">每日前一天自動提醒用車客戶</p>
+                </div>
+                
+                <div className="text-sm">
+                  <div className="font-medium text-gray-700 mb-1">支援的免費服務</div>
+                  <div className="space-y-1">
+                    <p className="text-xs text-gray-600">• Gmail (推薦) - 每日 500 封</p>
+                    <p className="text-xs text-gray-600">• Outlook - 穩定可靠</p>
+                    <p className="text-xs text-gray-600">• 自定義 SMTP - 進階選項</p>
                   </div>
-                  <div className="text-sm text-gray-600">待發送提醒</div>
                 </div>
-                <div className="text-center">
-                  <div className="text-2xl font-bold text-blue-600">
-                    {orders.filter(order => {
-                      const vehicleDate = new Date(order.vehicleDate);
-                      return vehicleDate > today &&
-                             vehicleDate.getMonth() === currentDate.getMonth() &&
-                             vehicleDate.getFullYear() === currentDate.getFullYear();
-                    }).reduce((sum, order) => sum + order.passengerCount, 0)}
-                  </div>
-                  <div className="text-sm text-gray-600">本月預計乘客</div>
-                </div>
-              </div>
-            </CardContent>
-          </Card>
+              </CardContent>
+            </Card>
+          </div>
         </div>
       </div>
     </div>
