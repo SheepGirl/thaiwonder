@@ -204,15 +204,19 @@ export default function SheetToolPage() {
       clearTimeout(timeoutId);
 
       if (!response.ok) {
-        const errorText = await response.text().catch(() => `HTTP ${response.status}`);
-        throw new Error(`Export failed: ${response.status} - ${errorText}`);
+        let errorText;
+        try {
+          const responseText = await response.text();
+          errorText = responseText || `HTTP ${response.status}`;
+        } catch {
+          errorText = `HTTP ${response.status}`;
+        }
+        throw new Error(`導出失敗 ${response.status}: ${errorText}`);
       }
 
       const contentType = response.headers.get('content-type');
-      if (!contentType?.includes('image/jpeg')) {
-        console.warn('Unexpected content type:', contentType);
-      }
-
+      console.log('Response content type:', contentType);
+      
       const blob = await response.blob();
       console.log('Blob received:', blob.size, 'bytes, type:', blob.type);
       
@@ -280,9 +284,22 @@ export default function SheetToolPage() {
       });
     } catch (error: any) {
       console.error('JPG export error:', error);
+      console.error('Error details:', {
+        name: error?.name,
+        message: error?.message,
+        stack: error?.stack
+      });
+      
+      let errorMessage = "無法下載 JPG 檔案，請稍後再試";
+      if (error?.name === 'AbortError') {
+        errorMessage = "請求超時，請重試";
+      } else if (error?.message) {
+        errorMessage = error.message;
+      }
+      
       toast({
         title: "JPG 下載失敗",
-        description: error?.message || "無法下載 JPG 檔案，請稍後再試",
+        description: errorMessage,
         variant: "destructive",
       });
     } finally {

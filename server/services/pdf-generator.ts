@@ -656,6 +656,115 @@ class PDFGenerator {
       await browser.close();
     }
   }
+
+  // Generate JPG for sheet tool
+  async generateSheetJPG(tableData: string[][]): Promise<Buffer> {
+    console.log(`Generating sheet JPG for table with ${tableData.length} rows`);
+    
+    const html = `
+      <!DOCTYPE html>
+      <html lang="zh-TW">
+      <head>
+        <meta charset="utf-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <style>
+          @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&display=swap');
+          
+          body { 
+            font-family: 'Noto Sans TC', 'Microsoft JhengHei UI', 'Microsoft JhengHei', 'PingFang TC', 'Helvetica Neue', Arial, sans-serif; 
+            margin: 20px; 
+            background: white;
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+          }
+          .header {
+            display: flex;
+            align-items: center;
+            margin-bottom: 20px;
+            padding-bottom: 15px;
+            border-bottom: 2px solid #3b82f6;
+          }
+          .logo {
+            width: 48px;
+            height: 48px;
+            background: linear-gradient(135deg, #3b82f6 0%, #1d4ed8 100%);
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 24px;
+            font-weight: bold;
+            margin-right: 16px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            flex-shrink: 0;
+          }
+          .company-info h1 {
+            margin: 0;
+            font-size: 24px;
+            color: #1f2937;
+          }
+          .company-info p {
+            margin: 4px 0 0 0;
+            color: #6b7280;
+            font-size: 14px;
+          }
+          table { 
+            border-collapse: collapse; 
+            width: 100%; 
+            margin-top: 20px;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+          }
+          td, th { 
+            border: 1px solid #d1d5db; 
+            padding: 12px 8px; 
+            text-align: left; 
+            vertical-align: top;
+          }
+          th { 
+            background-color: #f3f4f6; 
+            font-weight: bold; 
+            color: #374151;
+          }
+          tr:nth-child(even) { 
+            background-color: #f9fafb; 
+          }
+          .footer {
+            margin-top: 20px;
+            text-align: center;
+            color: #9ca3af;
+            font-size: 12px;
+            border-top: 1px solid #e5e7eb;
+            padding-top: 10px;
+          }
+        </style>
+      </head>
+      <body>
+        <div class="header">
+          <div class="logo">✈</div>
+          <div class="company-info">
+            <h1>泰玩客</h1>
+            <p>專業旅遊服務 | 客製化行程規劃</p>
+          </div>
+        </div>
+        
+        <table>
+          ${tableData.map((row: string[], index: number) => `
+            <tr>
+              ${row.map((cell: string) => `<${index === 0 ? 'th' : 'td'}>${cell || ''}</${index === 0 ? 'th' : 'td'}>`).join('')}
+            </tr>
+          `).join('')}
+        </table>
+        
+        <div class="footer">
+          導出時間：${new Date().toLocaleString('zh-TW')} | 泰玩客 試算表工具
+        </div>
+      </body>
+      </html>
+    `;
+
+    return this.generateImageFromHTML(html);
+  }
 }
 
 export const pdfGenerator = new PDFGenerator();

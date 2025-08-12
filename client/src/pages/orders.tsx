@@ -91,8 +91,14 @@ export default function OrdersPage() {
       });
       
       if (!response.ok) {
-        const errorText = await response.text();
-        throw new Error(`Export failed: ${response.status} - ${errorText}`);
+        let errorText;
+        try {
+          const responseText = await response.text();
+          errorText = responseText || `HTTP ${response.status}`;
+        } catch {
+          errorText = `HTTP ${response.status}`;
+        }
+        throw new Error(`導出失敗 ${response.status}: ${errorText}`);
       }
       
       const blob = await response.blob();
@@ -124,11 +130,22 @@ export default function OrdersPage() {
         title: "下載成功",
         description: `${format === 'quote' ? '報價單' : '確認單'} ${fileName} 已下載完成`,
       });
-    } catch (error) {
+    } catch (error: any) {
       console.error('Export error:', error);
+      console.error('Error details:', {
+        name: error?.name,
+        message: error?.message,
+        stack: error?.stack
+      });
+      
+      let errorMessage = `${format === 'quote' ? '報價單' : '確認單'}下載失敗，請稍後再試`;
+      if (error?.message) {
+        errorMessage = error.message;
+      }
+      
       toast({
         title: "下載失敗",
-        description: error instanceof Error ? error.message : `${format === 'quote' ? '報價單' : '確認單'}下載失敗，請稍後再試`,
+        description: errorMessage,
         variant: "destructive",
       });
     }
