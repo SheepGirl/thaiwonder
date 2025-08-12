@@ -62,6 +62,22 @@ export default function CalendarPage() {
     },
   });
 
+  // 發送每日總覽
+  const sendDailySummaryMutation = useMutation({
+    mutationFn: ({ date, email }: { date: string; email: string }) => 
+      apiRequest("/api/calendar/daily-summary", { 
+        method: "POST",
+        body: JSON.stringify({ date, email }),
+        headers: { "Content-Type": "application/json" }
+      }),
+    onSuccess: () => {
+      toast({ title: "成功", description: "每日用車總覽已發送" });
+    },
+    onError: (error) => {
+      toast({ title: "發送失敗", description: error.message, variant: "destructive" });
+    },
+  });
+
   // 日期導航函數
   const navigateMonth = (direction: 'prev' | 'next') => {
     const newDate = new Date(currentDate);
@@ -317,6 +333,25 @@ export default function CalendarPage() {
                     <p className="text-xs text-gray-600">• 自定義 SMTP - 進階選項</p>
                   </div>
                 </div>
+                
+                {emailStatus?.configured && (
+                  <div className="text-sm">
+                    <div className="font-medium text-gray-700 mb-1">每日總覽發送</div>
+                    <Button
+                      onClick={() => sendDailySummaryMutation.mutate({ 
+                        date: selectedDate || new Date().toISOString().split('T')[0], 
+                        email: 'support@thaiwonder.tw' 
+                      })}
+                      disabled={sendDailySummaryMutation.isPending}
+                      variant="outline"
+                      size="sm"
+                      className="text-xs"
+                    >
+                      <Mail className="h-3 w-3 mr-1" />
+                      {sendDailySummaryMutation.isPending ? "發送中..." : "發送至 support@thaiwonder.tw"}
+                    </Button>
+                  </div>
+                )}
               </CardContent>
             </Card>
           </div>

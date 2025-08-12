@@ -544,6 +544,22 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  app.post("/api/calendar/daily-summary", async (req, res) => {
+    try {
+      const { date, email } = req.body;
+      if (!date || !email) {
+        return res.status(400).json({ message: "Date and email are required" });
+      }
+
+      const orders = await storage.getOrdersByDate(date);
+      const result = await emailService.sendDailySummary(orders, date, email);
+      res.json(result);
+    } catch (error) {
+      console.error("Error sending daily summary:", error);
+      res.status(500).json({ message: "Failed to send daily summary", error: error.message });
+    }
+  });
+
   // System settings endpoints
   app.get("/api/settings", async (req, res) => {
     try {

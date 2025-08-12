@@ -167,6 +167,116 @@ export class EmailService {
     if (process.env.SMTP_HOST) return 'Custom SMTP';
     return 'None';
   }
+
+  async sendDailySummary(orders: any[], date: string, email: string): Promise<{success: boolean, message: string}> {
+    if (!this.isConfigured()) {
+      return { success: false, message: "Email service not configured" };
+    }
+
+    const emailHtml = this.generateDailySummaryEmail(orders, date);
+    const success = await this.sendEmail({
+      to: email,
+      subject: `📅 每日用車總覽 - ${date}`,
+      html: emailHtml
+    });
+
+    return {
+      success,
+      message: success ? `Daily summary sent to ${email}` : "Failed to send daily summary"
+    };
+  }
+
+  generateDailySummaryEmail(orders: any[], date: string): string {
+    const formatDate = (dateStr: string) => {
+      try {
+        return new Date(dateStr).toLocaleDateString('zh-TW', {
+          year: 'numeric',
+          month: 'long',
+          day: 'numeric',
+          weekday: 'long'
+        });
+      } catch {
+        return dateStr;
+      }
+    };
+
+    const vehicleOrders = orders.filter(order => order.vehicleDate === date);
+    
+    const orderRows = vehicleOrders.map(order => `
+      <tr style="border-bottom: 1px solid #e5e7eb;">
+        <td style="padding: 12px; color: #374151;">${order.customerName}</td>
+        <td style="padding: 12px; color: #374151;">${order.customerPhone}</td>
+        <td style="padding: 12px; color: #374151;">${order.tripName}</td>
+        <td style="padding: 12px; color: #374151;">${order.passengerCount}人</td>
+        <td style="padding: 12px; color: #374151;">${order.customerEmail || '無'}</td>
+      </tr>
+    `).join('');
+
+    return `
+      <!DOCTYPE html>
+      <html lang="zh-TW">
+      <head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <title>每日用車總覽</title>
+      </head>
+      <body style="margin: 0; padding: 0; background-color: #f8f9fa; font-family: 'Noto Sans TC', Arial, sans-serif;">
+        <div style="max-width: 800px; margin: 0 auto; padding: 20px;">
+          <div style="background-color: white; border-radius: 8px; padding: 30px; box-shadow: 0 2px 10px rgba(0,0,0,0.1);">
+            <div style="text-align: center; margin-bottom: 30px;">
+              <h1 style="color: #1e40af; margin: 0; font-size: 28px;">📅 每日用車總覽</h1>
+              <p style="color: #666; margin: 10px 0 0 0; font-size: 18px;">${formatDate(date)}</p>
+              <p style="color: #666; margin: 5px 0 0 0;">緣點旅行社股份有限公司</p>
+            </div>
+            
+            <div style="background-color: #eff6ff; padding: 20px; border-radius: 6px; margin-bottom: 20px;">
+              <h2 style="color: #1e40af; margin: 0 0 10px 0; font-size: 20px;">用車安排概況</h2>
+              <p style="margin: 0; color: #374151; font-size: 16px;">
+                今日共有 <strong style="color: #1e40af;">${vehicleOrders.length}</strong> 筆用車安排
+              </p>
+              <p style="margin: 5px 0 0 0; color: #374151; font-size: 16px;">
+                總乘客人數：<strong style="color: #1e40af;">${vehicleOrders.reduce((sum, order) => sum + order.passengerCount, 0)}</strong> 人
+              </p>
+            </div>
+            
+            ${vehicleOrders.length > 0 ? `
+            <div style="margin-bottom: 30px;">
+              <h3 style="color: #374151; margin: 0 0 15px 0; font-size: 18px;">詳細用車清單</h3>
+              <table style="width: 100%; border-collapse: collapse; background-color: white; border: 1px solid #e5e7eb; border-radius: 6px;">
+                <thead>
+                  <tr style="background-color: #f3f4f6;">
+                    <th style="padding: 12px; text-align: left; color: #374151; font-weight: 600;">客戶姓名</th>
+                    <th style="padding: 12px; text-align: left; color: #374151; font-weight: 600;">聯絡電話</th>
+                    <th style="padding: 12px; text-align: left; color: #374151; font-weight: 600;">行程名稱</th>
+                    <th style="padding: 12px; text-align: left; color: #374151; font-weight: 600;">人數</th>
+                    <th style="padding: 12px; text-align: left; color: #374151; font-weight: 600;">電子郵件</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  ${orderRows}
+                </tbody>
+              </table>
+            </div>
+            ` : `
+            <div style="background-color: #f9fafb; padding: 20px; border-radius: 6px; text-align: center; margin-bottom: 20px;">
+              <p style="margin: 0; color: #6b7280; font-size: 16px;">今日無用車安排</p>
+            </div>
+            `}
+            
+            <div style="border-top: 1px solid #e5e7eb; padding-top: 20px; text-align: center;">
+              <p style="margin: 0; color: #6b7280; font-size: 14px;">
+                緣點旅行社股份有限公司<br>
+                電話：(02) 2321-5750 | 信箱：info@thaiwonder.tw<br>
+                地址：台北市中正區北平東路24號6樓之7<br>
+                交觀甲841800 | 品保北2543
+              </p>
+            </div>
+          </div>
+        </div>
+      </body>
+      </html>
+    `;
+  }
 }
 
 export const emailService = new EmailService();
