@@ -16,10 +16,14 @@ export default function CalendarPage() {
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
-  // 設定選中的日期為今天
+  // 設定選中的日期為今天 - 修復時區問題
   useEffect(() => {
-    const today = new Date().toISOString().split('T')[0];
-    setSelectedDate(today);
+    const today = new Date();
+    const year = today.getFullYear();
+    const month = String(today.getMonth() + 1).padStart(2, '0');
+    const day = String(today.getDate()).padStart(2, '0');
+    const todayStr = `${year}-${month}-${day}`;
+    setSelectedDate(todayStr);
   }, []);
 
   // 獲取特定日期的訂單
@@ -84,7 +88,7 @@ export default function CalendarPage() {
     setCurrentDate(newDate);
   };
 
-  // 生成日曆日期
+  // 生成日曆日期 - 修復時區問題
   const generateCalendarDays = () => {
     const year = currentDate.getFullYear();
     const month = currentDate.getMonth();
@@ -100,8 +104,13 @@ export default function CalendarPage() {
       const date = new Date(startDate);
       date.setDate(startDate.getDate() + i);
       
-      const dateStr = date.toISOString().split('T')[0];
-      const isCurrentMonth = date.getMonth() === month;
+      // 使用本地時間格式化日期，避免時區轉換問題
+      const year = date.getFullYear();
+      const month = String(date.getMonth() + 1).padStart(2, '0');
+      const day = String(date.getDate()).padStart(2, '0');
+      const dateStr = `${year}-${month}-${day}`;
+      
+      const isCurrentMonth = date.getMonth() === currentDate.getMonth();
       const isToday = date.toDateString() === currentDateToday.toDateString();
       const isSelected = dateStr === selectedDate;
       
@@ -133,7 +142,11 @@ export default function CalendarPage() {
       // 獲取當月每一天的訂單 - 修復日期迴圈問題
       for (let day = 1; day <= lastDay.getDate(); day++) {
         const date = new Date(year, month, day);
-        const dateStr = date.toISOString().split('T')[0];
+        // 使用本地時間格式化，避免時區轉換
+        const yearStr = date.getFullYear();
+        const monthStr = String(date.getMonth() + 1).padStart(2, '0');
+        const dayStr = String(date.getDate()).padStart(2, '0');
+        const dateStr = `${yearStr}-${monthStr}-${dayStr}`;
         try {
           const response = await fetch(`/api/calendar/${dateStr}`);
           if (response.ok) {
