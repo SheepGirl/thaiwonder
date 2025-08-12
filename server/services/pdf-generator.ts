@@ -24,6 +24,7 @@ class PDFGenerator {
     <html lang="zh-TW">
     <head>
         <meta charset="UTF-8">
+        <meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
         <meta name="viewport" content="width=device-width, initial-scale=1.0">
         <title>旅遊確認單 - ${order.id}</title>
         <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -355,15 +356,27 @@ class PDFGenerator {
       const page = await browser.newPage();
       const html = await this.generateHTML(order, settings, false);
       
-      // 設定頁面編碼
+      // 設定頁面編碼和字符集
       await page.setExtraHTTPHeaders({
         'Accept-Language': 'zh-TW,zh;q=0.9',
         'Accept-Charset': 'UTF-8'
       });
       
+      // 設定用戶代理確保中文支援
+      await page.setUserAgent('Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/125.0.0.0 Safari/537.36');
+      
+      // 確保 HTML 內容以正確編碼載入
       await page.setContent(html, { 
         waitUntil: 'networkidle0',
         timeout: 20000 
+      });
+      
+      // 注入 CSS 確保字體正確載入
+      await page.addStyleTag({
+        content: `
+          @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@300;400;500;700&display=swap');
+          * { font-family: 'Noto Sans TC', -apple-system, BlinkMacSystemFont, 'PingFang TC', 'Microsoft YaHei', sans-serif !important; }
+        `
       });
       
       // 設定合適的視窗大小
