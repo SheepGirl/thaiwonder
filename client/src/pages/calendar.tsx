@@ -120,6 +120,38 @@ export default function CalendarPage() {
 
   const calendarDays = generateCalendarDays();
 
+  // 獲取所有日期的用車數據用於日曆顯示
+  const { data: monthOrdersData = {} } = useQuery<Record<string, Order[]>>({
+    queryKey: ["/api/calendar/month", currentDate.getFullYear(), currentDate.getMonth()],
+    queryFn: async () => {
+      const year = currentDate.getFullYear();
+      const month = currentDate.getMonth();
+      const firstDay = new Date(year, month, 1);
+      const lastDay = new Date(year, month + 1, 0);
+      const result: Record<string, Order[]> = {};
+      
+      // 獲取當月每一天的訂單 - 修復日期迴圈問題
+      for (let day = 1; day <= lastDay.getDate(); day++) {
+        const date = new Date(year, month, day);
+        const dateStr = date.toISOString().split('T')[0];
+        try {
+          const response = await fetch(`/api/calendar/${dateStr}`);
+          if (response.ok) {
+            const orders = await response.json();
+            if (orders.length > 0) {
+              result[dateStr] = orders;
+              console.log(`Found ${orders.length} orders for ${dateStr}`);
+            }
+          }
+        } catch (error) {
+          console.error(`Failed to fetch orders for ${dateStr}:`, error);
+        }
+      }
+      
+      return result;
+    },
+  });
+
   return (
     <div className="min-h-screen bg-gray-50">
       <Navigation />
@@ -206,21 +238,33 @@ export default function CalendarPage() {
                 
                 {/* 日曆格子 */}
                 <div className="grid grid-cols-7 gap-1">
-                  {calendarDays.map((day, index) => (
-                    <button
-                      key={index}
-                      onClick={() => setSelectedDate(day.dateStr)}
-                      className={`
-                        p-3 text-sm rounded-lg transition-colors relative min-h-[48px]
-                        ${!day.isCurrentMonth ? 'text-gray-300' : 'text-gray-700'}
-                        ${day.isToday ? 'bg-blue-100 text-blue-700 font-semibold' : ''}
-                        ${day.isSelected ? 'bg-blue-600 text-white' : 'hover:bg-gray-100'}
-                        ${!day.isCurrentMonth ? 'hover:bg-gray-50' : ''}
-                      `}
-                    >
-                      <span className="block">{day.day}</span>
-                    </button>
-                  ))}
+                  {calendarDays.map((day, index) => {
+                    const dayOrders = monthOrdersData[day.dateStr] || [];
+                    const hasOrders = dayOrders.length > 0;
+                    
+                    return (
+                      <button
+                        key={index}
+                        onClick={() => setSelectedDate(day.dateStr)}
+                        className={`
+                          p-3 text-sm rounded-lg transition-colors relative min-h-[48px] flex flex-col items-center justify-center
+                          ${!day.isCurrentMonth ? 'text-gray-300' : 'text-gray-700'}
+                          ${day.isToday ? 'bg-blue-100 text-blue-700 font-semibold' : ''}
+                          ${day.isSelected ? 'bg-blue-600 text-white' : 'hover:bg-gray-100'}
+                          ${!day.isCurrentMonth ? 'hover:bg-gray-50' : ''}
+                          ${hasOrders && day.isCurrentMonth ? 'border-2 border-orange-400' : ''}
+                        `}
+                      >
+                        <span className="block">{day.day}</span>
+                        {hasOrders && day.isCurrentMonth && (
+                          <div className="flex items-center gap-1 mt-1">
+                            <div className="w-1 h-1 bg-orange-500 rounded-full"></div>
+                            <span className="text-xs text-orange-600">{dayOrders.length}</span>
+                          </div>
+                        )}
+                      </button>
+                    );
+                  })}
                 </div>
               </CardContent>
             </Card>
