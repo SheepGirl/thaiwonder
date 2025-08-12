@@ -189,43 +189,94 @@ export default function SheetToolPage() {
     });
 
     try {
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 30000); // 30秒超時
+
       const response = await fetch('/api/export/sheet/jpg', {
         method: 'POST',
         headers: {
-          'Content-Type': 'application/json; charset=utf-8',
+          'Content-Type': 'application/json',
         },
         body: JSON.stringify({ tableData }),
+        signal: controller.signal,
       });
 
+      clearTimeout(timeoutId);
+
       if (!response.ok) {
-        const errorText = await response.text();
+        const errorText = await response.text().catch(() => `HTTP ${response.status}`);
         throw new Error(`Export failed: ${response.status} - ${errorText}`);
       }
 
+      const contentType = response.headers.get('content-type');
+      if (!contentType?.includes('image/jpeg')) {
+        console.warn('Unexpected content type:', contentType);
+      }
+
       const blob = await response.blob();
+      console.log('Blob received:', blob.size, 'bytes, type:', blob.type);
       
       // 檢查 blob 是否有效
       if (!blob || blob.size === 0) {
         throw new Error('Downloaded file is empty');
       }
       
+      // 更安全的下載方式
       const url = window.URL.createObjectURL(blob);
+      const fileName = `sheet-export-${Date.now()}.jpg`;
+      
+      try {
+        // 使用現代瀏覽器的下載API
+        if (navigator.userAgent.includes('Chrome') && 'showSaveFilePicker' in window) {
+          // Chrome的文件系統訪問API (如果支持)
+          const fileHandle = await (window as any).showSaveFilePicker({
+            suggestedName: fileName,
+            types: [{
+              description: 'JPEG images',
+              accept: { 'image/jpeg': ['.jpg'] },
+            }],
+          }).catch(() => null);
+          
+          if (fileHandle) {
+            const writable = await fileHandle.createWritable();
+            await writable.write(blob);
+            await writable.close();
+            window.URL.revokeObjectURL(url);
+            
+            toast({
+              title: "JPG 下載成功",
+              description: `表格圖片已保存為 ${fileName}`,
+            });
+            return;
+          }
+        }
+      } catch (e) {
+        console.log('Modern download API not available, using fallback');
+      }
+      
+      // 傳統下載方式（備用）
       const a = document.createElement('a');
       a.style.display = 'none';
       a.href = url;
-      a.download = `sheet-export-${Date.now()}.jpg`;
+      a.download = fileName;
+      a.target = '_blank'; // 在部署環境中可能有幫助
+      
       document.body.appendChild(a);
+      
+      // 使用用戶事件觸發下載
       a.click();
       
-      // 清理
+      // 清理（延遲更長時間確保下載完成）
       setTimeout(() => {
         window.URL.revokeObjectURL(url);
-        document.body.removeChild(a);
-      }, 100);
+        if (document.body.contains(a)) {
+          document.body.removeChild(a);
+        }
+      }, 1000);
 
       toast({
         title: "JPG 下載成功",
-        description: `表格圖片 sheet-export-${Date.now()}.jpg 已下載完成`,
+        description: `表格圖片 ${fileName} 已開始下載`,
       });
     } catch (error: any) {
       console.error('JPG export error:', error);

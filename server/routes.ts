@@ -176,8 +176,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
           optimizeForSpeed: true // Enable speed optimization
         });
 
+        // 設置適當的響應標頭
         res.setHeader('Content-Type', 'image/jpeg');
         res.setHeader('Content-Disposition', 'attachment; filename=sheet-export.jpg');
+        res.setHeader('Content-Length', screenshot.length.toString());
+        res.setHeader('Cache-Control', 'no-cache');
+        res.setHeader('Access-Control-Allow-Origin', '*');
+        res.setHeader('Access-Control-Expose-Headers', 'Content-Disposition');
+        
         res.send(Buffer.from(screenshot));
       } finally {
         // Ensure browser closes even if screenshot fails
