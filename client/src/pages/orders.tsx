@@ -300,10 +300,48 @@ export default function OrdersPage() {
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="all">全部狀態</SelectItem>
-                  <SelectItem value="待確認">待確認</SelectItem>
-                  <SelectItem value="已匯款">已匯款</SelectItem>
-                  <SelectItem value="已下單">已下單</SelectItem>
-                  <SelectItem value="已取消">已取消</SelectItem>
+                  <SelectItem value="待確認">
+                    <div className="flex items-center gap-2">
+                      <div className="w-2 h-2 rounded-full bg-amber-500"></div>
+                      待確認
+                    </div>
+                  </SelectItem>
+                  <SelectItem value="已確認">
+                    <div className="flex items-center gap-2">
+                      <div className="w-2 h-2 rounded-full bg-cyan-500"></div>
+                      已確認
+                    </div>
+                  </SelectItem>
+                  <SelectItem value="已匯款">
+                    <div className="flex items-center gap-2">
+                      <div className="w-2 h-2 rounded-full bg-emerald-500"></div>
+                      已匯款
+                    </div>
+                  </SelectItem>
+                  <SelectItem value="已下單">
+                    <div className="flex items-center gap-2">
+                      <div className="w-2 h-2 rounded-full bg-blue-500"></div>
+                      已下單
+                    </div>
+                  </SelectItem>
+                  <SelectItem value="已完成">
+                    <div className="flex items-center gap-2">
+                      <div className="w-2 h-2 rounded-full bg-green-500"></div>
+                      已完成
+                    </div>
+                  </SelectItem>
+                  <SelectItem value="延期">
+                    <div className="flex items-center gap-2">
+                      <div className="w-2 h-2 rounded-full bg-orange-500"></div>
+                      延期
+                    </div>
+                  </SelectItem>
+                  <SelectItem value="已取消">
+                    <div className="flex items-center gap-2">
+                      <div className="w-2 h-2 rounded-full bg-red-500"></div>
+                      已取消
+                    </div>
+                  </SelectItem>
                 </SelectContent>
               </Select>
 
@@ -403,18 +441,54 @@ export default function OrdersPage() {
                           value={order.status} 
                           onValueChange={(value) => handleStatusChange(order.id, value)}
                         >
-                          <SelectTrigger className="w-32">
-                            <SelectValue>
-                              <Badge variant={getStatusVariant(order.status)}>
-                                {order.status}
-                              </Badge>
+                          <SelectTrigger className="w-32 border-none shadow-none p-0 h-auto">
+                            <SelectValue asChild>
+                              {getStatusBadge(order.status)}
                             </SelectValue>
                           </SelectTrigger>
                           <SelectContent>
-                            <SelectItem value="待確認">待確認</SelectItem>
-                            <SelectItem value="已匯款">已匯款</SelectItem>
-                            <SelectItem value="已下單">已下單</SelectItem>
-                            <SelectItem value="已取消">已取消</SelectItem>
+                            <SelectItem value="待確認">
+                              <div className="flex items-center gap-2">
+                                <div className="w-2 h-2 rounded-full bg-amber-500"></div>
+                                待確認
+                              </div>
+                            </SelectItem>
+                            <SelectItem value="已確認">
+                              <div className="flex items-center gap-2">
+                                <div className="w-2 h-2 rounded-full bg-cyan-500"></div>
+                                已確認
+                              </div>
+                            </SelectItem>
+                            <SelectItem value="已匯款">
+                              <div className="flex items-center gap-2">
+                                <div className="w-2 h-2 rounded-full bg-emerald-500"></div>
+                                已匯款
+                              </div>
+                            </SelectItem>
+                            <SelectItem value="已下單">
+                              <div className="flex items-center gap-2">
+                                <div className="w-2 h-2 rounded-full bg-blue-500"></div>
+                                已下單
+                              </div>
+                            </SelectItem>
+                            <SelectItem value="已完成">
+                              <div className="flex items-center gap-2">
+                                <div className="w-2 h-2 rounded-full bg-green-500"></div>
+                                已完成
+                              </div>
+                            </SelectItem>
+                            <SelectItem value="延期">
+                              <div className="flex items-center gap-2">
+                                <div className="w-2 h-2 rounded-full bg-orange-500"></div>
+                                延期
+                              </div>
+                            </SelectItem>
+                            <SelectItem value="已取消">
+                              <div className="flex items-center gap-2">
+                                <div className="w-2 h-2 rounded-full bg-red-500"></div>
+                                已取消
+                              </div>
+                            </SelectItem>
                           </SelectContent>
                         </Select>
                       </TableCell>
