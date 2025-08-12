@@ -15,15 +15,17 @@ Preferred communication style: Simple, everyday language.
 ### JPG 輸出功能完全修復 ✅
 - **修復日期**: August 12, 2025 (晚間)
 - **問題解決**: 完全修復部署環境中的 JPG 導出功能
+- **根本原因**: 部署環境找不到 Chrome 瀏覽器路徑 (Puppeteer 錯誤)
 - **關鍵修復**:
-  - 修復 `generateImageFromHTML` 方法調用錯誤
+  - 修復 Puppeteer 瀏覽器路徑檢測邏輯
+  - 新增多重瀏覽器路徑嘗試機制
+  - 安裝系統 Chromium 依賴
   - 統一 PDF 生成器服務架構
   - 新增 `generateSheetJPG` 方法處理試算表導出
   - 完善前端錯誤處理和中文化錯誤訊息
-  - 優化瀏覽器配置和字體渲染
 - **測試結果**:
-  - 訂單 JPG 導出: ✅ 正常 (92KB, 4.1s)
-  - 試算表 JPG 導出: ✅ 正常 (87KB, 2.9s)
+  - 訂單 JPG 導出: ✅ 正常 (92KB, 4.7s)
+  - 試算表 JPG 導出: ✅ 正常 (98KB, 2.0s)
 - **效果**: 兩個 JPG 導出功能現在在開發和部署環境中都穩定運作
 
 ### 訂單編輯多日期顯示修復 ✅

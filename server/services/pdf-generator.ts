@@ -277,78 +277,76 @@ class PDFGenerator {
 
   private async getOptimizedBrowser() {
     try {
-      // Detect if running in production (Replit deployment)
+      // 檢測運行環境
       const isProduction = process.env.NODE_ENV === 'production' || process.env.REPLIT_DEPLOYMENT === '1';
+      const isReplit = process.env.REPLIT_CLUSTER || process.env.REPL_ID;
       
-      if (isProduction) {
-        // Production deployment configuration
-        console.log('Running in production mode, using optimized browser settings');
-        return await puppeteer.launch({
-          headless: true,
-          timeout: 45000,
-          protocolTimeout: 45000,
-          args: [
-            '--no-sandbox',
-            '--disable-setuid-sandbox',
-            '--disable-dev-shm-usage',
-            '--disable-accelerated-2d-canvas',
-            '--no-first-run',
-            '--no-zygote',
-            '--single-process',
-            '--disable-gpu',
-            '--disable-extensions',
-            '--memory-pressure-off',
-            '--disable-web-security',
-            '--font-render-hinting=none',
-            '--disable-font-subpixel-positioning',
-            '--disable-backgrounding-occluded-windows',
-            '--disable-renderer-backgrounding',
-            '--disable-background-timer-throttling',
-            '--disable-ipc-flooding-protection'
-          ]
-        });
-      } else {
-        // Development configuration with Nix store Chromium
-        const nixExecutablePath = '/nix/store/zi4f80l169xlmivz8vja8wlphq74qqk0-chromium-125.0.6422.141/bin/chromium-browser';
-        
-        return await puppeteer.launch({
-          headless: true,
-          timeout: 30000,
-          args: [
-            '--no-sandbox',
-            '--disable-setuid-sandbox',
-            '--disable-dev-shm-usage',
-            '--disable-accelerated-2d-canvas',
-            '--no-first-run',
-            '--no-zygote',
-            '--single-process',
-            '--disable-gpu',
-            '--disable-extensions',
-            '--memory-pressure-off',
-            '--disable-web-security',
-            '--font-render-hinting=none',
-            '--disable-font-subpixel-positioning'
-          ],
-          executablePath: nixExecutablePath
-        });
+      console.log('Browser launch environment:', { isProduction, isReplit, NODE_ENV: process.env.NODE_ENV });
+      
+      // 常用瀏覽器參數
+      const commonArgs = [
+        '--no-sandbox',
+        '--disable-setuid-sandbox',
+        '--disable-dev-shm-usage',
+        '--disable-accelerated-2d-canvas',
+        '--no-first-run',
+        '--no-zygote',
+        '--single-process',
+        '--disable-gpu',
+        '--disable-extensions',
+        '--memory-pressure-off',
+        '--disable-web-security',
+        '--font-render-hinting=none',
+        '--disable-font-subpixel-positioning'
+      ];
+
+      // 嘗試多種瀏覽器路徑
+      const browserPaths = [
+        // Replit 環境中可能的 Chrome 路徑
+        '/nix/store/zi4f80l169xlmivz8vja8wlphq74qqk0-chromium-125.0.6422.141/bin/chromium-browser',
+        '/usr/bin/google-chrome-stable',
+        '/usr/bin/google-chrome',
+        '/usr/bin/chromium-browser',
+        '/usr/bin/chromium',
+        // 系統默認路徑
+        'google-chrome-stable',
+        'google-chrome',
+        'chromium-browser',
+        'chromium'
+      ];
+
+      // 嘗試找到可用的瀏覽器
+      for (const browserPath of browserPaths) {
+        try {
+          console.log(`Trying browser path: ${browserPath}`);
+          
+          const browser = await puppeteer.launch({
+            headless: true,
+            timeout: 30000,
+            args: commonArgs,
+            executablePath: browserPath.startsWith('/') ? browserPath : undefined,
+            ...(browserPath.startsWith('/') ? {} : { channel: browserPath })
+          });
+          
+          console.log(`Successfully launched browser with path: ${browserPath}`);
+          return browser;
+        } catch (pathError) {
+          console.log(`Failed with path ${browserPath}:`, pathError.message);
+          continue;
+        }
       }
-    } catch (error) {
-      console.error("Failed to launch browser with optimized settings, trying fallback:", error);
-      // Universal fallback
+      
+      // 最後嘗試：不指定路徑，讓 Puppeteer 自動尋找
+      console.log('Trying Puppeteer auto-detection...');
       return await puppeteer.launch({
         headless: true,
         timeout: 30000,
-        args: [
-          '--no-sandbox',
-          '--disable-setuid-sandbox',
-          '--disable-dev-shm-usage',
-          '--disable-accelerated-2d-canvas',
-          '--no-first-run',
-          '--disable-gpu',
-          '--disable-extensions',
-          '--memory-pressure-off'
-        ]
+        args: commonArgs
       });
+      
+    } catch (error) {
+      console.error("All browser launch attempts failed:", error);
+      throw new Error(`無法啟動瀏覽器：${error.message}。請確認 Chrome/Chromium 已正確安裝。`);
     }
   }
 
