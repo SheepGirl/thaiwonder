@@ -225,6 +225,8 @@ export default function OrdersPage() {
       tripCode: order.tripCode || '',
       startDate: order.startDate || '',
       endDate: order.endDate || '',
+      vehicleDate: order.vehicleDate || '',
+      vehicleDates: order.vehicleDates || [],
       costPrice: order.costPrice || '',
       sellingPrice: order.sellingPrice || '',
       status: order.status || '待確認',
@@ -654,41 +656,28 @@ export default function OrdersPage() {
                   </h3>
                   <div className="space-y-4">
                     <div>
-                      <Label>單一用車日期</Label>
-                      <Input 
-                        type="date"
-                        value={editingOrder.vehicleDate || ''} 
-                        onChange={(e) => {
-                          setEditingOrder({
-                            ...editingOrder, 
-                            vehicleDate: e.target.value,
-                            // 清空多日期設定，避免衝突
-                            vehicleDates: e.target.value ? [] : editingOrder.vehicleDates
-                          });
-                        }}
-                        placeholder="選擇單一用車日期"
-                      />
-                      <p className="text-xs text-gray-500 mt-1">
-                        適用於單日行程
-                      </p>
-                    </div>
-                    
-                    <div>
-                      <Label>多日用車日期</Label>
+                      <Label>用車日期</Label>
                       <MultiDatePicker
-                        selectedDates={editingOrder.vehicleDates || []}
+                        selectedDates={(() => {
+                          // 統一顯示邏輯：優先顯示多日期，否則顯示單日期
+                          if (editingOrder.vehicleDates && editingOrder.vehicleDates.length > 0) {
+                            return editingOrder.vehicleDates;
+                          } else if (editingOrder.vehicleDate) {
+                            return [editingOrder.vehicleDate];
+                          }
+                          return [];
+                        })()}
                         onDatesChange={(dates) => {
                           setEditingOrder({
-                            ...editingOrder, 
+                            ...editingOrder,
                             vehicleDates: dates,
-                            // 清空單一日期設定，避免衝突
-                            vehicleDate: dates.length > 0 ? '' : editingOrder.vehicleDate
+                            vehicleDate: dates.length === 1 ? dates[0] : ''
                           });
                         }}
-                        placeholder="選擇多個用車日期"
+                        placeholder="選擇用車日期（可選擇單日或多日）"
                       />
                       <p className="text-xs text-gray-500 mt-1">
-                        適用於多日行程，可選擇多個不連續的用車日期
+                        可選擇單個或多個用車日期，修改後將同步到用車日曆
                       </p>
                     </div>
 
@@ -696,27 +685,39 @@ export default function OrdersPage() {
                     <div className="p-3 bg-gray-50 rounded-lg">
                       <Label className="text-sm font-medium">目前用車安排：</Label>
                       <div className="mt-2">
-                        {editingOrder.vehicleDate ? (
-                          <div className="flex items-center gap-2">
-                            <div className="w-2 h-2 bg-blue-500 rounded-full"></div>
-                            <span className="text-sm">單日用車：{editingOrder.vehicleDate}</span>
-                          </div>
-                        ) : editingOrder.vehicleDates && editingOrder.vehicleDates.length > 0 ? (
-                          <div>
-                            <div className="flex items-center gap-2 mb-1">
-                              <div className="w-2 h-2 bg-green-500 rounded-full"></div>
-                              <span className="text-sm font-medium">多日用車 ({editingOrder.vehicleDates.length} 天)：</span>
-                            </div>
-                            <div className="ml-4 text-sm text-gray-600">
-                              {editingOrder.vehicleDates.sort().join(', ')}
-                            </div>
-                          </div>
-                        ) : (
-                          <div className="flex items-center gap-2">
-                            <div className="w-2 h-2 bg-gray-400 rounded-full"></div>
-                            <span className="text-sm text-gray-500">尚未設定用車日期</span>
-                          </div>
-                        )}
+                        {(() => {
+                          const currentDates = editingOrder.vehicleDates && editingOrder.vehicleDates.length > 0 
+                            ? editingOrder.vehicleDates 
+                            : editingOrder.vehicleDate ? [editingOrder.vehicleDate] : [];
+                          
+                          if (currentDates.length === 0) {
+                            return (
+                              <div className="flex items-center gap-2">
+                                <div className="w-2 h-2 bg-gray-400 rounded-full"></div>
+                                <span className="text-sm text-gray-500">尚未設定用車日期</span>
+                              </div>
+                            );
+                          } else if (currentDates.length === 1) {
+                            return (
+                              <div className="flex items-center gap-2">
+                                <div className="w-2 h-2 bg-blue-500 rounded-full"></div>
+                                <span className="text-sm">單日用車：{currentDates[0]}</span>
+                              </div>
+                            );
+                          } else {
+                            return (
+                              <div>
+                                <div className="flex items-center gap-2 mb-1">
+                                  <div className="w-2 h-2 bg-green-500 rounded-full"></div>
+                                  <span className="text-sm font-medium">多日用車 ({currentDates.length} 天)：</span>
+                                </div>
+                                <div className="ml-4 text-sm text-gray-600">
+                                  {currentDates.sort().join(', ')}
+                                </div>
+                              </div>
+                            );
+                          }
+                        })()}
                       </div>
                     </div>
                   </div>
