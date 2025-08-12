@@ -7,6 +7,7 @@ export default function Navigation() {
   const navItems = [
     { href: "/", label: "訂單管理" },
     { href: "/orders", label: "訂單總表" },
+    { href: "/calendar", label: "用車日曆" },
     { href: "/customers", label: "客戶資料" },
     { href: "/analytics", label: "報表分析" },
     { href: "/trips", label: "行程管理" },

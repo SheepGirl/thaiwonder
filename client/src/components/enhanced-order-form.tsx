@@ -36,6 +36,7 @@ export default function EnhancedOrderForm({ onOrderCreated }: EnhancedOrderFormP
       tripCode: "",
       startDate: "",
       endDate: "",
+      vehicleDate: "",
       costPrice: "0",
       sellingPrice: "0",
       customerNotes: "",
@@ -291,6 +292,19 @@ export default function EnhancedOrderForm({ onOrderCreated }: EnhancedOrderFormP
                   render={({ field }) => (
                     <FormItem>
                       <FormLabel>回程日期</FormLabel>
+                      <FormControl>
+                        <Input type="date" {...field} />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+                <FormField
+                  control={form.control}
+                  name="vehicleDate"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>用車日期</FormLabel>
                       <FormControl>
                         <Input type="date" {...field} />
                       </FormControl>

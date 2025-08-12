@@ -13,6 +13,7 @@ import Settings from "@/pages/settings";
 import Trips from "@/pages/trips";
 import OrderDetails from "@/pages/order-details";
 import SheetTool from "@/pages/sheet-tool";
+import Calendar from "@/pages/calendar";
 
 import LoginPage from "@/pages/login";
 
@@ -54,6 +55,7 @@ function Router() {
       <Route path="/customers" component={Customers} />
       <Route path="/analytics" component={Analytics} />
       <Route path="/trips" component={Trips} />
+      <Route path="/calendar" component={Calendar} />
       <Route path="/sheet-tool" component={SheetTool} />
 
       <Route path="/settings" component={Settings} />

@@ -14,6 +14,7 @@ export const orders = pgTable("orders", {
   tripCode: text("trip_code").notNull(),
   startDate: text("start_date").notNull(),
   endDate: text("end_date").notNull(),
+  vehicleDate: text("vehicle_date").notNull().default(""), // 用車日期
   costPrice: text("cost_price").notNull(),
   sellingPrice: text("selling_price").notNull(),
   profit: text("profit").notNull(),
@@ -28,6 +29,7 @@ export const orders = pgTable("orders", {
   internalNotes: text("internal_notes").default(""),
   cancellationPolicy: text("cancellation_policy").default(""),
   importantNotes: text("important_notes").default(""),
+  reminderSent: timestamp("reminder_sent"), // 提醒郵件發送時間
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
 });
@@ -78,6 +80,7 @@ export const insertOrderSchema = createInsertSchema(orders).omit({
   id: true,
   profit: true,
   profitMargin: true,
+  reminderSent: true,
   createdAt: true,
   updatedAt: true,
 }).extend({

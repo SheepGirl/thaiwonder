@@ -34,7 +34,10 @@ export interface IStorage {
   getSystemSettings(): Promise<SystemSettings>;
   updateSystemSettings(settings: Partial<InsertSystemSettings>): Promise<SystemSettings>;
 
-
+  // Vehicle reminders
+  getOrdersForDate(date: string): Promise<Order[]>;
+  getOrdersForReminder(): Promise<Order[]>; // 獲取需要發送提醒的訂單
+  markReminderSent(orderId: string): Promise<Order | undefined>;
 }
 
 export class MemStorage implements IStorage {
