@@ -37,21 +37,20 @@ class PDFGenerator {
             }
             
             body {
-                font-family: "Microsoft JhengHei UI", "Microsoft JhengHei", "微軟正黑體", "Noto Sans TC", "思源黑體", "Source Han Sans TC", "PingFang TC", "Apple LiGothic Medium", "Helvetica Neue", sans-serif !important;
+                font-family: "DejaVu Sans", "WQY Zen Hei", "Noto Sans CJK TC", "Source Han Sans", "AR PL UMing CN", "AR PL UMing HK", "AR PL UMing TW", serif !important;
                 line-height: 1.6;
                 color: #333;
                 background: white;
                 font-weight: normal;
                 font-size: 14px;
-                -webkit-font-feature-settings: "liga" off;
-                font-feature-settings: "liga" off;
+                font-synthesis: none;
             }
             
             * {
-                font-family: "Microsoft JhengHei UI", "Microsoft JhengHei", "微軟正黑體", "Noto Sans TC", "思源黑體", "Source Han Sans TC", "PingFang TC", "Apple LiGothic Medium", "Helvetica Neue", sans-serif !important;
+                font-family: "DejaVu Sans", "WQY Zen Hei", "Noto Sans CJK TC", "Source Han Sans", "AR PL UMing CN", "AR PL UMing HK", "AR PL UMing TW", serif !important;
                 font-weight: normal !important;
                 -webkit-font-smoothing: antialiased;
-                -moz-osx-font-smoothing: grayscale;
+                font-synthesis: none;
             }
             
             .container {
@@ -481,19 +480,20 @@ class PDFGenerator {
       });
       console.log('Content set, applying Chinese fonts...');
       
-      // 強制套用繁體中文字體 - 使用系統字體
+      // 部署環境字體修復 - 跳過網路字體，使用系統字體
       await page.addStyleTag({
         content: `
           @charset "UTF-8";
           * {
-            font-family: "Microsoft JhengHei UI", "Microsoft JhengHei", "微軟正黑體", "Noto Sans TC", "思源黑體", "Source Han Sans TC", "sans-serif" !important;
+            font-family: "DejaVu Sans", "WQY Zen Hei", "Noto Sans CJK TC", "Source Han Sans", "AR PL UMing CN", "AR PL UMing HK", "AR PL UMing TW", serif !important;
             font-weight: normal !important;
             -webkit-font-smoothing: antialiased;
-            -moz-osx-font-smoothing: grayscale;
+            font-synthesis: none;
           }
           body {
-            font-family: "Microsoft JhengHei UI", "Microsoft JhengHei", "微軟正黑體", "Noto Sans TC", "思源黑體", "Source Han Sans TC", "sans-serif" !important;
+            font-family: "DejaVu Sans", "WQY Zen Hei", "Noto Sans CJK TC", "Source Han Sans", "AR PL UMing CN", "AR PL UMing HK", "AR PL UMing TW", serif !important;
             font-size: 14px;
+            line-height: 1.6;
           }
         `
       });

@@ -21,30 +21,43 @@ if (typeof document !== 'undefined') {
   styleElement.textContent = `
     .table-container {
       overflow-x: scroll !important;
+      overflow-y: visible !important;
       scrollbar-width: auto !important;
+      min-height: 400px !important;
     }
     .table-container::-webkit-scrollbar {
-      height: 14px !important;
+      height: 16px !important;
       display: block !important;
       -webkit-appearance: none !important;
+      visibility: visible !important;
     }
     .table-container::-webkit-scrollbar-track {
-      background: #f1f1f1 !important;
-      border-radius: 7px !important;
-      -webkit-box-shadow: inset 0 0 6px rgba(0,0,0,0.1) !important;
+      background: #e2e8f0 !important;
+      border-radius: 8px !important;
+      -webkit-box-shadow: inset 0 0 6px rgba(0,0,0,0.2) !important;
+      visibility: visible !important;
     }
     .table-container::-webkit-scrollbar-thumb {
-      background: #888 !important;
-      border-radius: 7px !important;
+      background: linear-gradient(180deg, #64748b 0%, #475569 100%) !important;
+      border-radius: 8px !important;
+      border: 2px solid #e2e8f0 !important;
       -webkit-box-shadow: 0 0 0 1px rgba(255,255,255,.5) !important;
+      visibility: visible !important;
     }
     .table-container::-webkit-scrollbar-thumb:hover {
-      background: #555 !important;
+      background: linear-gradient(180deg, #475569 0%, #334155 100%) !important;
+    }
+    .table-container::-webkit-scrollbar-corner {
+      background: #e2e8f0 !important;
     }
     /* 強制 Firefox 顯示捲軸 */
     .table-container {
       scrollbar-width: auto !important;
-      scrollbar-color: #888 #f1f1f1 !important;
+      scrollbar-color: #64748b #e2e8f0 !important;
+    }
+    /* 確保表格寬度超出容器以觸發捲軸 */
+    .table-container table {
+      min-width: 1200px !important;
     }
   `;
   if (!document.head.querySelector('[data-scrollbar-styles]')) {
@@ -199,7 +212,8 @@ export default function OrdersListPage() {
                 overflowX: 'scroll',
                 scrollbarWidth: 'auto',
                 scrollbarColor: '#888 #f1f1f1',
-                WebkitOverflowScrolling: 'touch'
+                WebkitOverflowScrolling: 'touch',
+                minHeight: '400px'
               }}
             >
               <Table className="min-w-max">
