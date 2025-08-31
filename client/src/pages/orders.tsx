@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { Search, Edit, Eye, Trash2, Image, CheckSquare, Square, Plus, Filter, FileText, Calendar } from "lucide-react";
+import { Edit, Eye, Trash2, Image, Plus, Calendar } from "lucide-react";
 import { apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -19,10 +19,7 @@ import Navigation from "@/components/navigation";
 export default function OrdersPage() {
   const { toast } = useToast();
   const queryClient = useQueryClient();
-  const [searchTerm, setSearchTerm] = useState("");
-  const [statusFilter, setStatusFilter] = useState("all");
-  const [regionFilter, setRegionFilter] = useState("all");
-  const [sourceFilter, setSourceFilter] = useState("all");
+  // 移除搜尋和篩選狀態
   const [selectedOrders, setSelectedOrders] = useState<Set<string>>(new Set());
   const [editingOrder, setEditingOrder] = useState<any>(null);
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
@@ -243,22 +240,9 @@ export default function OrdersPage() {
 
 
 
-  const filteredOrders = orders.filter((order: any) => {
-    const matchesSearch = 
-      order.id.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      order.customerName.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      order.tripName.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      (order.createdBy && order.createdBy.toLowerCase().includes(searchTerm.toLowerCase()));
-    
-    const matchesStatus = statusFilter === "all" || order.status === statusFilter;
-    const matchesRegion = regionFilter === "all" || order.region === regionFilter;
-    const matchesSource = sourceFilter === "all" || order.source === sourceFilter;
-    
-    return matchesSearch && matchesStatus && matchesRegion && matchesSource;
-  });
+  const filteredOrders = orders; // 顯示所有訂單，移除篩選功能
 
-  const uniqueRegions = Array.from(new Set(orders.map((order: any) => order.region).filter(Boolean)));
-  const uniqueSources = Array.from(new Set(orders.map((order: any) => order.source).filter(Boolean)));
+  // 移除地區和來源篩選邏輯
 
   if (isLoading) {
     return (
@@ -280,125 +264,18 @@ export default function OrdersPage() {
             {/* 標題和操作按鈕 */}
             <div className="flex items-center justify-between mb-6">
               <div>
-                <h2 className="text-lg font-semibold text-gray-900">管理所有旅遊訂單</h2>
+                <h2 className="text-lg font-semibold text-gray-900">訂單管理</h2>
               </div>
               <Button
                 onClick={() => {
-                  window.open('/api/export/excel', '_blank');
+                  window.location.href = '/';
                 }}
-                className="bg-green-600 hover:bg-green-700"
+                className="bg-blue-600 hover:bg-blue-700"
               >
-                <FileText className="h-4 w-4 mr-2" />
-                導出 Excel
+                <Plus className="h-4 w-4 mr-2" />
+                建立新訂單
               </Button>
             </div>
-
-            {/* 搜尋和篩選器 */}
-            <div className="flex flex-wrap gap-4 mb-6">
-              <div className="relative flex-1 min-w-[200px]">
-                <Search className="absolute left-3 top-3 h-4 w-4 text-gray-400" />
-                <Input
-                  placeholder="搜尋訂單編號、客戶姓名、行程名稱或建立者..."
-                  value={searchTerm}
-                  onChange={(e) => setSearchTerm(e.target.value)}
-                  className="pl-10"
-                />
-              </div>
-              
-              <Select value={statusFilter} onValueChange={setStatusFilter}>
-                <SelectTrigger className="w-[150px]">
-                  <SelectValue placeholder="訂單狀態" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all">全部狀態</SelectItem>
-                  <SelectItem value="待確認">
-                    <div className="flex items-center gap-2">
-                      <div className="w-2 h-2 rounded-full bg-amber-500"></div>
-                      待確認
-                    </div>
-                  </SelectItem>
-                  <SelectItem value="已確認">
-                    <div className="flex items-center gap-2">
-                      <div className="w-2 h-2 rounded-full bg-cyan-500"></div>
-                      已確認
-                    </div>
-                  </SelectItem>
-                  <SelectItem value="已匯款">
-                    <div className="flex items-center gap-2">
-                      <div className="w-2 h-2 rounded-full bg-emerald-500"></div>
-                      已匯款
-                    </div>
-                  </SelectItem>
-                  <SelectItem value="已下單">
-                    <div className="flex items-center gap-2">
-                      <div className="w-2 h-2 rounded-full bg-blue-500"></div>
-                      已下單
-                    </div>
-                  </SelectItem>
-                  <SelectItem value="已完成">
-                    <div className="flex items-center gap-2">
-                      <div className="w-2 h-2 rounded-full bg-green-500"></div>
-                      已完成
-                    </div>
-                  </SelectItem>
-                  <SelectItem value="延期">
-                    <div className="flex items-center gap-2">
-                      <div className="w-2 h-2 rounded-full bg-orange-500"></div>
-                      延期
-                    </div>
-                  </SelectItem>
-                  <SelectItem value="已取消">
-                    <div className="flex items-center gap-2">
-                      <div className="w-2 h-2 rounded-full bg-red-500"></div>
-                      已取消
-                    </div>
-                  </SelectItem>
-                </SelectContent>
-              </Select>
-
-              <Select value={regionFilter} onValueChange={setRegionFilter}>
-                <SelectTrigger className="w-[150px]">
-                  <SelectValue placeholder="地區" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all">全部地區</SelectItem>
-                  {uniqueRegions.map((region) => (
-                    <SelectItem key={region} value={region}>{region}</SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-
-              <Select value={sourceFilter} onValueChange={setSourceFilter}>
-                <SelectTrigger className="w-[150px]">
-                  <SelectValue placeholder="訂單來源" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all">全部來源</SelectItem>
-                  {uniqueSources.map((source) => (
-                    <SelectItem key={source} value={source}>{source}</SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-
-            {/* 批量操作 */}
-            {selectedOrders.size > 0 && (
-              <div className="mb-4 p-3 bg-blue-50 rounded-lg">
-                <div className="flex items-center justify-between">
-                  <span className="text-sm text-blue-700">
-                    已選擇 {selectedOrders.size} 個訂單
-                  </span>
-                  <div className="flex gap-2">
-                    <Button size="sm" variant="outline">
-                      批量下載
-                    </Button>
-                    <Button size="sm" variant="outline">
-                      批量更新狀態
-                    </Button>
-                  </div>
-                </div>
-              </div>
-            )}
 
             {/* 訂單表格 */}
             <div className="overflow-x-auto">

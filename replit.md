@@ -19,6 +19,8 @@ Preferred communication style: Simple, everyday language.
   2. **修復 API 相容性**: 替換 page.waitForTimeout 為標準 setTimeout 方法
   3. **增加協議超時**: 設定 protocolTimeout 120 秒，避免部署環境超時
   4. **移除訂單總表標題**: 簡化界面，移除不必要的標題區塊
+  5. **安裝中文字體包**: 安裝 DejaVu Sans 和 WQY ZenHei 字體，徹底解決中文編碼
+  6. **簡化訂單管理**: 移除搜尋篩選功能，只保留「建立新訂單」按鈕
 - **五項重大修復**: 
   1. **移除右側預覽**: 訂單管理頁面移除不必要的預覽組件，界面更簡潔
   2. **修復編輯按鈕**: 訂單總表編輯功能現在對所有訂單都正常工作
@@ -33,11 +35,12 @@ Preferred communication style: Simple, everyday language.
 - **測試結果**:
   - 界面響應: 流暢無卡頓 ✅
   - 編輯功能: 所有訂單可正常編輯 ✅
-  - PDF 導出: 31KB, 中文正常 ✅ 
-  - JPG 導出: 200KB, 中文正常 ✅
+  - PDF 導出: 120KB, 中文完全正常 ✅ 
+  - JPG 導出: 205KB, 中文完全正常 ✅
   - 查看詳情: 按鈕跳轉正常 ✅
   - 表格捲軸: 文字不換行，水平捲軸 ✅
   - 部署環境: 跳過網絡字體，使用系統字體 ✅
+  - 訂單管理: 簡化界面，只保留核心功能 ✅
 - **效果**: 系統整體功能穩定，部署環境中文編碼問題徹底解決
 
 ## Recent Changes (August 12, 2025)

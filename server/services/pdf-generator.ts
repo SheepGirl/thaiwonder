@@ -38,7 +38,7 @@ class PDFGenerator {
             }
             
             body {
-                font-family: 'Microsoft YaHei', 'SimHei', 'PingFang SC', 'Hiragino Sans GB', 'Noto Sans CJK SC', 'WenQuanYi Micro Hei', sans-serif !important;
+                font-family: "DejaVu Sans", "Noto Sans CJK SC", "Source Han Sans SC", "PingFang SC", "Microsoft YaHei", "Hiragino Sans GB", "WenQuanYi Micro Hei", "Droid Sans Fallback", "SimSun", serif !important;
                 line-height: 1.6;
                 color: #333;
                 background: white;
@@ -48,7 +48,7 @@ class PDFGenerator {
             }
             
             * {
-                font-family: 'Microsoft YaHei', 'SimHei', 'PingFang SC', 'Hiragino Sans GB', 'Noto Sans CJK SC', 'WenQuanYi Micro Hei', sans-serif !important;
+                font-family: "DejaVu Sans", "Noto Sans CJK SC", "Source Han Sans SC", "PingFang SC", "Microsoft YaHei", "Hiragino Sans GB", "WenQuanYi Micro Hei", "Droid Sans Fallback", "SimSun", serif !important;
             }
             
             .container {
@@ -397,11 +397,14 @@ class PDFGenerator {
     try {
       const page = await browser.newPage();
       
-      // 設定系統字體作為默認字體
+      // 設定中文字體作為默認字體
       await page.evaluateOnNewDocument(() => {
         const style = document.createElement('style');
         style.textContent = `
-          * { font-family: 'Microsoft YaHei', 'SimHei', 'PingFang SC', sans-serif !important; }
+          * { 
+            font-family: "DejaVu Sans", "Noto Sans CJK SC", "Source Han Sans SC", "PingFang SC", "Microsoft YaHei", "Hiragino Sans GB", "WenQuanYi Micro Hei", "Droid Sans Fallback", "SimSun", serif !important; 
+            font-weight: normal !important;
+          }
         `;
         document.head.appendChild(style);
       });
@@ -448,11 +451,14 @@ class PDFGenerator {
       // 設定頁面大小和超時
       await page.setViewport({ width: 1200, height: 1600, deviceScaleFactor: 2 });
       
-      // 設定系統字體作為默認字體
+      // 設定中文字體作為默認字體
       await page.evaluateOnNewDocument(() => {
         const style = document.createElement('style');
         style.textContent = `
-          * { font-family: 'Microsoft YaHei', 'SimHei', 'PingFang SC', sans-serif !important; }
+          * { 
+            font-family: "DejaVu Sans", "Noto Sans CJK SC", "Source Han Sans SC", "PingFang SC", "Microsoft YaHei", "Hiragino Sans GB", "WenQuanYi Micro Hei", "Droid Sans Fallback", "SimSun", serif !important; 
+            font-weight: normal !important;
+          }
         `;
         document.head.appendChild(style);
       });
@@ -492,11 +498,14 @@ class PDFGenerator {
     try {
       const page = await browser.newPage();
       
-      // 設定系統字體作為默認字體
+      // 設定中文字體作為默認字體
       await page.evaluateOnNewDocument(() => {
         const style = document.createElement('style');
         style.textContent = `
-          * { font-family: 'Microsoft YaHei', 'SimHei', 'PingFang SC', sans-serif !important; }
+          * { 
+            font-family: "DejaVu Sans", "Noto Sans CJK SC", "Source Han Sans SC", "PingFang SC", "Microsoft YaHei", "Hiragino Sans GB", "WenQuanYi Micro Hei", "Droid Sans Fallback", "SimSun", serif !important; 
+            font-weight: normal !important;
+          }
         `;
         document.head.appendChild(style);
       });
