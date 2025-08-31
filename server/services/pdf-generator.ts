@@ -470,10 +470,20 @@ class PDFGenerator {
         waitUntil: 'domcontentloaded',
         timeout: 8000 
       });
-      console.log('Content set, applying system fonts...');
+      console.log('Content set, applying Chinese fonts...');
       
-      // 跳過網絡字體載入，直接使用系統字體
-      await new Promise(resolve => setTimeout(resolve, 300));
+      // 強制套用中文字體並延長等待時間
+      await page.addStyleTag({
+        content: `
+          * {
+            font-family: "WQY Zen Hei", "DejaVu Sans", "Microsoft YaHei", "SimHei", "SimSun", sans-serif !important;
+          }
+          body {
+            font-family: "WQY Zen Hei", "DejaVu Sans", "Microsoft YaHei", "SimHei", "SimSun", sans-serif !important;
+          }
+        `
+      });
+      await new Promise(resolve => setTimeout(resolve, 1000));
       console.log('Taking screenshot...');
       
       const screenshot = await page.screenshot({
