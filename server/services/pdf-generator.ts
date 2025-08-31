@@ -38,17 +38,19 @@ class PDFGenerator {
             }
             
             body {
-                font-family: "DejaVu Sans", "Noto Sans CJK SC", "Source Han Sans SC", "PingFang SC", "Microsoft YaHei", "Hiragino Sans GB", "WenQuanYi Micro Hei", "Droid Sans Fallback", "SimSun", serif !important;
+                font-family: "Microsoft JhengHei", "微軟正黑體", "Microsoft YaHei", "微軟雅黑", "WQY Zen Hei", "DejaVu Sans", "SimHei", "SimSun", sans-serif !important;
                 line-height: 1.6;
                 color: #333;
                 background: white;
                 -webkit-font-smoothing: antialiased;
                 -moz-osx-font-smoothing: grayscale;
                 font-weight: 400;
+                font-variant: normal;
             }
             
             * {
-                font-family: "DejaVu Sans", "Noto Sans CJK SC", "Source Han Sans SC", "PingFang SC", "Microsoft YaHei", "Hiragino Sans GB", "WenQuanYi Micro Hei", "Droid Sans Fallback", "SimSun", serif !important;
+                font-family: "Microsoft JhengHei", "微軟正黑體", "Microsoft YaHei", "微軟雅黑", "WQY Zen Hei", "DejaVu Sans", "SimHei", "SimSun", sans-serif !important;
+                font-variant: normal !important;
             }
             
             .container {
@@ -466,20 +468,28 @@ class PDFGenerator {
       const html = await this.generateHTML(order, settings, true);
       console.log('HTML generated, setting content...');
       
+      // 設定 UTF-8 編碼和中文語言環境
+      await page.setExtraHTTPHeaders({
+        'Accept-Language': 'zh-TW,zh;q=0.9,en;q=0.8',
+        'Accept-Charset': 'UTF-8'
+      });
+      
       await page.setContent(html, { 
         waitUntil: 'domcontentloaded',
         timeout: 8000 
       });
       console.log('Content set, applying Chinese fonts...');
       
-      // 強制套用中文字體並延長等待時間
+      // 強制套用中文字體 - 使用微軟正黑體並增強 UTF-8 編碼
       await page.addStyleTag({
         content: `
+          @charset "UTF-8";
           * {
-            font-family: "WQY Zen Hei", "DejaVu Sans", "Microsoft YaHei", "SimHei", "SimSun", sans-serif !important;
+            font-family: "Microsoft JhengHei", "微軟正黑體", "Microsoft YaHei", "微軟雅黑", "WQY Zen Hei", "DejaVu Sans", "SimHei", "SimSun", sans-serif !important;
+            font-variant: normal !important;
           }
           body {
-            font-family: "WQY Zen Hei", "DejaVu Sans", "Microsoft YaHei", "SimHei", "SimSun", sans-serif !important;
+            font-family: "Microsoft JhengHei", "微軟正黑體", "Microsoft YaHei", "微軟雅黑", "WQY Zen Hei", "DejaVu Sans", "SimHei", "SimSun", sans-serif !important;
           }
         `
       });

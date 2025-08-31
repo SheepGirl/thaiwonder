@@ -15,6 +15,32 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import Navigation from "@/components/navigation";
 
+// 添加全域樣式到頭部
+if (typeof document !== 'undefined') {
+  const styleElement = document.createElement('style');
+  styleElement.textContent = `
+    .table-container::-webkit-scrollbar {
+      height: 12px !important;
+      display: block !important;
+    }
+    .table-container::-webkit-scrollbar-track {
+      background: #f1f1f1;
+      border-radius: 6px;
+    }
+    .table-container::-webkit-scrollbar-thumb {
+      background: #888;
+      border-radius: 6px;
+    }
+    .table-container::-webkit-scrollbar-thumb:hover {
+      background: #555;
+    }
+  `;
+  if (!document.head.querySelector('[data-scrollbar-styles]')) {
+    styleElement.setAttribute('data-scrollbar-styles', 'true');
+    document.head.appendChild(styleElement);
+  }
+}
+
 export default function OrdersListPage() {
   const { toast } = useToast();
   const queryClient = useQueryClient();
@@ -155,7 +181,14 @@ export default function OrdersListPage() {
             </div>
 
             {/* 訂單表格 */}
-            <div className="overflow-x-auto">
+            <div 
+              className="table-container"
+              style={{ 
+                overflowX: 'scroll',
+                scrollbarWidth: 'thin',
+                scrollbarColor: '#888 #f1f1f1'
+              }}
+            >
               <Table className="min-w-max">
                 <TableHeader>
                   <TableRow>
