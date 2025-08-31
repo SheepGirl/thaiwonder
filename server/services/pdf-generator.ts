@@ -29,9 +29,7 @@ class PDFGenerator {
         <title>旅遊確認單 - ${order.id}</title>
         <meta http-equiv="Content-Security-Policy" content="default-src 'self' 'unsafe-inline' fonts.googleapis.com fonts.gstatic.com">
         <meta name="format-detection" content="telephone=no">
-        <link rel="preconnect" href="https://fonts.googleapis.com">
-        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-        <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@300;400;500;700&display=swap" rel="stylesheet">
+
         <style>
             * {
                 margin: 0;
@@ -40,12 +38,17 @@ class PDFGenerator {
             }
             
             body {
-                font-family: 'Noto Sans TC', -apple-system, BlinkMacSystemFont, 'PingFang TC', 'Microsoft YaHei', sans-serif;
+                font-family: 'Microsoft YaHei', 'SimHei', 'PingFang SC', 'Hiragino Sans GB', 'Noto Sans CJK SC', 'WenQuanYi Micro Hei', sans-serif !important;
                 line-height: 1.6;
                 color: #333;
                 background: white;
                 -webkit-font-smoothing: antialiased;
                 -moz-osx-font-smoothing: grayscale;
+                font-weight: 400;
+            }
+            
+            * {
+                font-family: 'Microsoft YaHei', 'SimHei', 'PingFang SC', 'Hiragino Sans GB', 'Noto Sans CJK SC', 'WenQuanYi Micro Hei', sans-serif !important;
             }
             
             .container {
@@ -312,6 +315,10 @@ class PDFGenerator {
         '--enable-font-antialiasing',
         '--force-device-scale-factor=1',
         '--disable-font-display-auto-fallback',
+        '--font-cache-shared-handle',
+        '--enable-low-end-device-mode',
+        '--disable-features=VizDisplayCompositor',
+        '--no-default-browser-check',
         // 部署環境專用參數 - 增強中文字體支援
         ...(isProduction ? [
           '--disable-software-rasterizer', 
@@ -387,12 +394,25 @@ class PDFGenerator {
 
     try {
       const page = await browser.newPage();
+      
+      // 設定系統字體作為默認字體
+      await page.evaluateOnNewDocument(() => {
+        const style = document.createElement('style');
+        style.textContent = `
+          * { font-family: 'Microsoft YaHei', 'SimHei', 'PingFang SC', sans-serif !important; }
+        `;
+        document.head.appendChild(style);
+      });
+      
       const html = await this.generateHTML(order, settings, false);
       
       await page.setContent(html, { 
         waitUntil: 'domcontentloaded',
-        timeout: 15000 
+        timeout: 10000 
       });
+      
+      // 跳過字體載入，直接生成 PDF
+      await page.waitForTimeout(500);
       
       const pdfBuffer = await page.pdf({
         format: 'A4',
@@ -402,7 +422,8 @@ class PDFGenerator {
           right: '15mm',
           bottom: '20mm',
           left: '15mm'
-        }
+        },
+        preferCSSPageSize: true
       });
 
       return Buffer.from(pdfBuffer);
@@ -425,13 +446,13 @@ class PDFGenerator {
       // 設定頁面大小和超時
       await page.setViewport({ width: 1200, height: 1600, deviceScaleFactor: 2 });
       
-      // 等待字體完全載入
+      // 設定系統字體作為默認字體
       await page.evaluateOnNewDocument(() => {
-        // 強制載入 Noto Sans TC 字體
-        const link = document.createElement('link');
-        link.href = 'https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@300;400;500;700&display=block';
-        link.rel = 'stylesheet';
-        document.head.appendChild(link);
+        const style = document.createElement('style');
+        style.textContent = `
+          * { font-family: 'Microsoft YaHei', 'SimHei', 'PingFang SC', sans-serif !important; }
+        `;
+        document.head.appendChild(style);
       });
       
       const html = await this.generateHTML(order, settings, true);
@@ -439,46 +460,12 @@ class PDFGenerator {
       
       await page.setContent(html, { 
         waitUntil: 'domcontentloaded',
-        timeout: 10000 
+        timeout: 8000 
       });
-      console.log('Content set, waiting for fonts...');
+      console.log('Content set, applying system fonts...');
       
-      // 等待字體完全載入和 DOM 完成 - 增強部署環境中文支援
-      await page.evaluate(async () => {
-        await document.fonts.ready;
-        
-        // 強制載入多個中文字體備用
-        const fonts = [
-          { name: 'Noto Sans TC', url: 'https://fonts.gstatic.com/s/notosanstc/v26/-nFvOHM81r4j6k0gjAW3mujVU2B2G_Bx0gXeC5BNE.woff2' },
-          { name: 'Noto Sans TC Regular', url: 'https://fonts.gstatic.com/s/notosanstc/v26/-nFvOHM81r4j6k0gjAW3mujVU2B2G_Bx0gXeC5BNE.woff2' },
-          { name: 'Source Han Sans TC', url: 'https://fonts.gstatic.com/s/notosanstc/v26/-nFvOHM81r4j6k0gjAW3mujVU2B2G_Bx0gXeC5BNE.woff2' }
-        ];
-        
-        for (const font of fonts) {
-          try {
-            const fontFace = new FontFace(font.name, `url(${font.url})`);
-            document.fonts.add(fontFace);
-            await fontFace.load();
-            console.log(`JPG: ${font.name} font loaded successfully`);
-          } catch (e) {
-            console.log(`JPG: Failed to load ${font.name}, using fallback`);
-          }
-        }
-        
-        // 確保字體應用到所有元素
-        document.body.style.fontFamily = "'Noto Sans TC', 'Source Han Sans TC', 'Microsoft YaHei', 'PingFang TC', sans-serif";
-        
-        // 強制重新渲染文本
-        const allElements = document.querySelectorAll('*');
-        allElements.forEach(el => {
-          if (el.textContent && el.textContent.match(/[\u4e00-\u9fff]/)) {
-            el.style.fontFamily = "'Noto Sans TC', 'Source Han Sans TC', 'Microsoft YaHei', 'PingFang TC', sans-serif";
-          }
-        });
-      });
-      
-      // 額外等待確保中文字體完全渲染
-      await new Promise(resolve => setTimeout(resolve, 1500));
+      // 跳過網絡字體載入，直接使用系統字體
+      await page.waitForTimeout(300);
       console.log('Taking screenshot...');
       
       const screenshot = await page.screenshot({
@@ -502,12 +489,24 @@ class PDFGenerator {
 
     try {
       const page = await browser.newPage();
+      
+      // 設定系統字體作為默認字體
+      await page.evaluateOnNewDocument(() => {
+        const style = document.createElement('style');
+        style.textContent = `
+          * { font-family: 'Microsoft YaHei', 'SimHei', 'PingFang SC', sans-serif !important; }
+        `;
+        document.head.appendChild(style);
+      });
+      
       const html = await this.generateHTML(order, settings, true);
       
       await page.setContent(html, { 
         waitUntil: 'domcontentloaded',
-        timeout: 15000 
+        timeout: 8000 
       });
+      
+      await page.waitForTimeout(300);
       
       const pdfBuffer = await page.pdf({
         format: 'A4',
@@ -517,7 +516,8 @@ class PDFGenerator {
           right: '15mm',
           bottom: '20mm',
           left: '15mm'
-        }
+        },
+        preferCSSPageSize: true
       });
 
       return Buffer.from(pdfBuffer);
