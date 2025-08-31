@@ -277,8 +277,17 @@ export default function OrdersPage() {
               </Button>
             </div>
 
-            {/* 訂單表格 */}
-            <div className="overflow-x-auto">
+            {/* 訂單數量顯示 */}
+            <div className="text-center py-12">
+              <h3 className="text-lg text-gray-600 mb-4">共有 {orders.length} 筆訂單</h3>
+              <p className="text-sm text-gray-500">
+                請點擊上方「建立新訂單」開始新的訂單，<br />
+                或從導航列選擇其他功能查看詳細訂單資訊。
+              </p>
+            </div>
+            
+            {/* 隱藏原始訂單表格 */}
+            <div className="overflow-x-auto" style={{display: 'none'}}>
               <Table className="min-w-max">
                 <TableHeader>
                   <TableRow>

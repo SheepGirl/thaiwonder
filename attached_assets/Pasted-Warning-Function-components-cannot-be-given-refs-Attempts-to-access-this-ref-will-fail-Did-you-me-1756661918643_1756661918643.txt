@@ -1,0 +1,91 @@
+Warning: Function components cannot be given refs. Attempts to access this ref will fail. Did you mean to use React.forwardRef()?
+
+Check the render method of `Primitive.span.SlotClone`.
+    at Badge (https://49aa308c-fc59-41f9-a658-b8de0680bf05-00-3kakmqnsudke9.spock.replit.dev/src/components/ui/badge.tsx:35:18)
+    at https://49aa308c-fc59-41f9-a658-b8de0680bf05-00-3kakmqnsudke9.spock.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/chunk-EVLBUYTV.js?v=a0433d11:79:13
+    at https://49aa308c-fc59-41f9-a658-b8de0680bf05-00-3kakmqnsudke9.spock.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/chunk-EVLBUYTV.js?v=a0433d11:56:13
+    at https://49aa308c-fc59-41f9-a658-b8de0680bf05-00-3kakmqnsudke9.spock.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/chunk-KYDO7B72.js?v=a0433d11:42:13
+    at https://49aa308c-fc59-41f9-a658-b8de0680bf05-00-3kakmqnsudke9.spock.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/@radix-ui_react-select.js?v=a0433d11:268:13
+    at button
+    at https://49aa308c-fc59-41f9-a658-b8de0680bf05-00-3kakmqnsudke9.spock.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/chunk-KYDO7B72.js?v=a0433d11:42:13
+    at https://49aa308c-fc59-41f9-a658-b8de0680bf05-00-3kakmqnsudke9.spock.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/chunk-EVLBUYTV.js?v=a0433d11:79:13
+    at https://49aa308c-fc59-41f9-a658-b8de0680bf05-00-3kakmqnsudke9.spock.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/chunk-EVLBUYTV.js?v=a0433d11:56:13
+    at https://49aa308c-fc59-41f9-a658-b8de0680bf05-00-3kakmqnsudke9.spock.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/chunk-KYDO7B72.js?v=a0433d11:42:13
+    at https://49aa308c-fc59-41f9-a658-b8de0680bf05-00-3kakmqnsudke9.spock.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/chunk-QBQXAX57.js?v=a0433d11:1927:13
+    at https://49aa308c-fc59-41f9-a658-b8de0680bf05-00-3kakmqnsudke9.spock.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/@radix-ui_react-select.js?v=a0433d11:190:13
+    at _c (https://49aa308c-fc59-41f9-a658-b8de0680bf05-00-3kakmqnsudke9.spock.replit.dev/src/components/ui/select.tsx:26:11)
+    at Provider (https://49aa308c-fc59-41f9-a658-b8de0680bf05-00-3kakmqnsudke9.spock.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/chunk-7SUNRGEF.js?v=a0433d11:38:15)
+    at Provider (https://49aa308c-fc59-41f9-a658-b8de0680bf05-00-3kakmqnsudke9.spock.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/chunk-7SUNRGEF.js?v=a0433d11:38:15)
+    at CollectionProvider (https://49aa308c-fc59-41f9-a658-b8de0680bf05-00-3kakmqnsudke9.spock.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/chunk-HYQ42P6R.js?v=a0433d11:29:13)
+    at Provider (https://49aa308c-fc59-41f9-a658-b8de0680bf05-00-3kakmqnsudke9.spock.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/chunk-7SUNRGEF.js?v=a0433d11:38:15)
+    at Provider (https://49aa308c-fc59-41f9-a658-b8de0680bf05-00-3kakmqnsudke9.spock.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/chunk-7SUNRGEF.js?v=a0433d11:38:15)
+    at Popper (https://49aa308c-fc59-41f9-a658-b8de0680bf05-00-3kakmqnsudke9.spock.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/chunk-QBQXAX57.js?v=a0433d11:1919:11)
+    at Select (https://49aa308c-fc59-41f9-a658-b8de0680bf05-00-3kakmqnsudke9.spock.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/@radix-ui_react-select.js?v=a0433d11:92:5)
+    at td
+    at _c13 (https://49aa308c-fc59-41f9-a658-b8de0680bf05-00-3kakmqnsudke9.spock.replit.dev/src/components/ui/table.tsx:152:13)
+    at tr
+    at _c9 (https://49aa308c-fc59-41f9-a658-b8de0680bf05-00-3kakmqnsudke9.spock.replit.dev/src/components/ui/table.tsx:102:12)
+    at tbody
+    at _c5 (https://49aa308c-fc59-41f9-a658-b8de0680bf05-00-3kakmqnsudke9.spock.replit.dev/src/components/ui/table.tsx:55:12)
+    at table
+    at div
+    at _c (https://49aa308c-fc59-41f9-a658-b8de0680bf05-00-3kakmqnsudke9.spock.replit.dev/src/components/ui/table.tsx:20:11)
+    at div
+    at div
+    at _c9 (https://49aa308c-fc59-41f9-a658-b8de0680bf05-00-3kakmqnsudke9.spock.replit.dev/src/components/ui/card.tsx:114:12)
+    at div
+    at _c (https://49aa308c-fc59-41f9-a658-b8de0680bf05-00-3kakmqnsudke9.spock.replit.dev/src/components/ui/card.tsx:20:11)
+    at div
+    at div
+    at OrdersPage (https://49aa308c-fc59-41f9-a658-b8de0680bf05-00-3kakmqnsudke9.spock.replit.dev/src/pages/orders.tsx:37:21)
+    at Route (https://49aa308c-fc59-41f9-a658-b8de0680bf05-00-3kakmqnsudke9.spock.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/wouter.js?v=a0433d11:323:16)
+    at Switch (https://49aa308c-fc59-41f9-a658-b8de0680bf05-00-3kakmqnsudke9.spock.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/wouter.js?v=a0433d11:379:17)
+    at Router (https://49aa308c-fc59-41f9-a658-b8de0680bf05-00-3kakmqnsudke9.spock.replit.dev/src/App.tsx?v=WQ4KNJhO4hfuzuIprITY7:37:49)
+    at Provider…
+
+Check the render method of &#x60;Primitive.span.SlotClone&#x60;.
+at Badge (https://49aa308c-fc59-41f9-a658-b8de0680bf05-00-3kakmqnsudke9.spock.replit.dev/src/components/ui/badge.tsx:35:18)
+at https://49aa308c-fc59-41f9-a658-b8de0680bf05-00-3kakmqnsudke9.spock.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/chunk-EVLBUYTV.js?v=a0433d11:79:13
+at https://49aa308c-fc59-41f9-a658-b8de0680bf05-00-3kakmqnsudke9.spock.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/chunk-EVLBUYTV.js?v=a0433d11:56:13
+at https://49aa308c-fc59-41f9-a658-b8de0680bf05-00-3kakmqnsudke9.spock.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/chunk-KYDO7B72.js?v=a0433d11:42:13
+at https://49aa308c-fc59-41f9-a658-b8de0680bf05-00-3kakmqnsudke9.spock.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/@radix-ui_react-select.js?v=a0433d11:268:13
+at button
+at https://49aa308c-fc59-41f9-a658-b8de0680bf05-00-3kakmqnsudke9.spock.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/chunk-KYDO7B72.js?v=a0433d11:42:13
+at https://49aa308c-fc59-41f9-a658-b8de0680bf05-00-3kakmqnsudke9.spock.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/chunk-EVLBUYTV.js?v=a0433d11:79:13
+at https://49aa308c-fc59-41f9-a658-b8de0680bf05-00-3kakmqnsudke9.spock.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/chunk-EVLBUYTV.js?v=a0433d11:56:13
+at https://49aa308c-fc59-41f9-a658-b8de0680bf05-00-3kakmqnsudke9.spock.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/chunk-KYDO7B72.js?v=a0433d11:42:13
+at https://49aa308c-fc59-41f9-a658-b8de0680bf05-00-3kakmqnsudke9.spock.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/chunk-QBQXAX57.js?v=a0433d11:1927:13
+at https://49aa308c-fc59-41f9-a658-b8de0680bf05-00-3kakmqnsudke9.spock.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/@radix-ui_react-select.js?v=a0433d11:190:13
+at _c (https://49aa308c-fc59-41f9-a658-b8de0680bf05-00-3kakmqnsudke9.spock.replit.dev/src/components/ui/select.tsx:26:11)
+at Provider (https://49aa308c-fc59-41f9-a658-b8de0680bf05-00-3kakmqnsudke9.spock.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/chunk-7SUNRGEF.js?v=a0433d11:38:15)
+at Provider (https://49aa308c-fc59-41f9-a658-b8de0680bf05-00-3kakmqnsudke9.spock.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/chunk-7SUNRGEF.js?v=a0433d11:38:15)
+at CollectionProvider (https://49aa308c-fc59-41f9-a658-b8de0680bf05-00-3kakmqnsudke9.spock.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/chunk-HYQ42P6R.js?v=a0433d11:29:13)
+at Provider (https://49aa308c-fc59-41f9-a658-b8de0680bf05-00-3kakmqnsudke9.spock.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/chunk-7SUNRGEF.js?v=a0433d11:38:15)
+at Provider (https://49aa308c-fc59-41f9-a658-b8de0680bf05-00-3kakmqnsudke9.spock.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/chunk-7SUNRGEF.js?v=a0433d11:38:15)
+at Popper (https://49aa308c-fc59-41f9-a658-b8de0680bf05-00-3kakmqnsudke9.spock.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/chunk-QBQXAX57.js?v=a0433d11:1919:11)
+at Select (https://49aa308c-fc59-41f9-a658-b8de0680bf05-00-3kakmqnsudke9.spock.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/@radix-ui_react-select.js?v=a0433d11:92:5)
+at td
+at _c13 (https://49aa308c-fc59-41f9-a658-b8de0680bf05-00-3kakmqnsudke9.spock.replit.dev/src/components/ui/table.tsx:152:13)
+at tr
+at _c9 (https://49aa308c-fc59-41f9-a658-b8de0680bf05-00-3kakmqnsudke9.spock.replit.dev/src/components/ui/table.tsx:102:12)
+at tbody
+at _c5 (https://49aa308c-fc59-41f9-a658-b8de0680bf05-00-3kakmqnsudke9.spock.replit.dev/src/components/ui/table.tsx:55:12)
+at table
+at div
+at _c (https://49aa308c-fc59-41f9-a658-b8de0680bf05-00-3kakmqnsudke9.spock.replit.dev/src/components/ui/table.tsx:20:11)
+at div
+at div
+at _c9 (https://49aa308c-fc59-41f9-a658-b8de0680bf05-00-3kakmqnsudke9.spock.replit.dev/src/components/ui/card.tsx:114:12)
+at div
+at _c (https://49aa308c-fc59-41f9-a658-b8de0680bf05-00-3kakmqnsudke9.spock.replit.dev/src/components/ui/card.tsx:20:11)
+at div
+at div
+at OrdersPage (https://49aa308c-fc59-41f9-a658-b8de0680bf05-00-3kakmqnsudke9.spock.replit.dev/src/pages/orders.tsx:37:21)
+at Route (https://49aa308c-fc59-41f9-a658-b8de0680bf05-00-3kakmqnsudke9.spock.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/wouter.js?v=a0433d11:323:16)
+at Switch (https://49aa308c-fc59-41f9-a658-b8de0680bf05-00-3kakmqnsudke9.spock.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/wouter.js?v=a0433d11:379:17)
+at Router (https://49aa308c-fc59-41f9-a658-b8de0680bf05-00-3kakmqnsudke9.spock.replit.dev/src/App.tsx?v=WQ4KNJhO4hfuzuIprITY7:37:49)
+at Provider…
+at t.value (https://49aa308c-fc59-41f9-a658-b8de0680bf05-00-3kakmqnsudke9.spock.replit.dev/__replco/static/devtools/eruda/3.2.3/eruda.js:2:17465)
+at new t (https://49aa308c-fc59-41f9-a658-b8de0680bf05-00-3kakmqnsudke9.spock.replit.dev/__replco/static/devtools/eruda/3.2.3/eruda.js:2:12630)
+at t.value (https://49aa308c-fc59-41f9-a658-b8de0680bf05-00-3kakmqnsudke9.spock.replit.dev/__replco/static/devtools/eruda/3.2.3/eruda.js:2:32766)
+at https://49aa308c-fc59-41f9-a658-b8de0680bf05-00-3kakmqnsudke9.spock.replit.dev/__replco/static/devtools/eruda/3.2.3/eruda.js:2:34400
