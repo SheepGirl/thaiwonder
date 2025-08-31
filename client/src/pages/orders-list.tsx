@@ -324,10 +324,8 @@ export default function OrdersListPage() {
                             variant="ghost"
                             size="sm"
                             onClick={() => {
-                              const link = document.createElement('a');
-                              link.href = `/api/export/${order.id}/jpg`;
-                              link.download = `確認單-${order.id}.jpg`;
-                              link.click();
+                              // 直接新分頁打開，避免下載問題
+                              window.open(`/api/export/${order.id}/jpg`, '_blank');
                             }}
                             className="h-8 w-8 p-0 text-blue-600 hover:text-blue-800"
                             title="下載 JPG 確認單"
