@@ -7,6 +7,7 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import NotFound from "@/pages/not-found";
 import Home from "@/pages/home";
 import Orders from "@/pages/orders";
+import OrdersList from "@/pages/orders-list";
 import Customers from "@/pages/customers";
 import Analytics from "@/pages/analytics";
 import Settings from "@/pages/settings";
@@ -51,7 +52,7 @@ function Router() {
     <Switch>
       <Route path="/" component={Home} />
       <Route path="/orders/:id" component={OrderDetails} />
-      <Route path="/orders" component={Orders} />
+      <Route path="/orders" component={OrdersList} />
       <Route path="/customers" component={Customers} />
       <Route path="/analytics" component={Analytics} />
       <Route path="/trips" component={Trips} />
