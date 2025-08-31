@@ -199,6 +199,7 @@ export default function OrdersPage() {
   };
 
   const handleEditDialog = (order: any) => {
+    console.log('Opening edit dialog for order:', order.id); // Debug log
     setEditingOrder({
       id: order.id,
       customerName: order.customerName || '',

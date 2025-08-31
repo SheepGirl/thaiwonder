@@ -27,6 +27,8 @@ class PDFGenerator {
         <meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
         <meta name="viewport" content="width=device-width, initial-scale=1.0">
         <title>旅遊確認單 - ${order.id}</title>
+        <meta http-equiv="Content-Security-Policy" content="default-src 'self' 'unsafe-inline' fonts.googleapis.com fonts.gstatic.com">
+        <meta name="format-detection" content="telephone=no">
         <link rel="preconnect" href="https://fonts.googleapis.com">
         <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
         <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@300;400;500;700&display=swap" rel="stylesheet">
@@ -38,10 +40,12 @@ class PDFGenerator {
             }
             
             body {
-                font-family: 'Noto Sans TC', sans-serif;
+                font-family: 'Noto Sans TC', -apple-system, BlinkMacSystemFont, 'PingFang TC', 'Microsoft YaHei', sans-serif;
                 line-height: 1.6;
                 color: #333;
                 background: white;
+                -webkit-font-smoothing: antialiased;
+                -moz-osx-font-smoothing: grayscale;
             }
             
             .container {
@@ -187,7 +191,7 @@ class PDFGenerator {
             
             <div class="title">
                 <h2>${isQuote ? '旅遊報價單' : '旅遊確認單'}</h2>
-                <p>訂單編號: ${order.id}</p>
+                <p>訂單編號：${order.id}</p>
             </div>
             
             <div class="info-grid">
