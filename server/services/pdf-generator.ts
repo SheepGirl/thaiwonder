@@ -23,11 +23,10 @@ class PDFGenerator {
     <!DOCTYPE html>
     <html lang="zh-TW">
     <head>
-        <meta charset="UTF-8">
-        <meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
+        <meta charset="BIG5">
+        <meta http-equiv="Content-Type" content="text/html; charset=BIG5">
         <meta name="viewport" content="width=device-width, initial-scale=1.0">
         <title>旅遊確認單 - ${order.id}</title>
-        <meta http-equiv="Content-Security-Policy" content="default-src 'self' 'unsafe-inline' fonts.googleapis.com fonts.gstatic.com">
         <meta name="format-detection" content="telephone=no">
 
         <style>
@@ -38,19 +37,17 @@ class PDFGenerator {
             }
             
             body {
-                font-family: "Microsoft JhengHei", "微軟正黑體", "Microsoft YaHei", "微軟雅黑", "WQY Zen Hei", "DejaVu Sans", "SimHei", "SimSun", sans-serif !important;
+                font-family: "SimSun", "新細明體", "PMingLiU", "MingLiU", "細明體", serif !important;
                 line-height: 1.6;
                 color: #333;
                 background: white;
-                -webkit-font-smoothing: antialiased;
-                -moz-osx-font-smoothing: grayscale;
-                font-weight: 400;
-                font-variant: normal;
+                font-weight: normal;
+                font-size: 14px;
             }
             
             * {
-                font-family: "Microsoft JhengHei", "微軟正黑體", "Microsoft YaHei", "微軟雅黑", "WQY Zen Hei", "DejaVu Sans", "SimHei", "SimSun", sans-serif !important;
-                font-variant: normal !important;
+                font-family: "SimSun", "新細明體", "PMingLiU", "MingLiU", "細明體", serif !important;
+                font-weight: normal !important;
             }
             
             .container {
@@ -468,10 +465,10 @@ class PDFGenerator {
       const html = await this.generateHTML(order, settings, true);
       console.log('HTML generated, setting content...');
       
-      // 設定 UTF-8 編碼和中文語言環境
+      // 設定 BIG5 編碼和繁體中文語言環境
       await page.setExtraHTTPHeaders({
         'Accept-Language': 'zh-TW,zh;q=0.9,en;q=0.8',
-        'Accept-Charset': 'UTF-8'
+        'Accept-Charset': 'BIG5,UTF-8'
       });
       
       await page.setContent(html, { 
@@ -480,16 +477,17 @@ class PDFGenerator {
       });
       console.log('Content set, applying Chinese fonts...');
       
-      // 強制套用中文字體 - 使用微軟正黑體並增強 UTF-8 編碼
+      // 強制套用繁體中文字體 - 使用 BIG5 編碼和細明體
       await page.addStyleTag({
         content: `
-          @charset "UTF-8";
+          @charset "BIG5";
           * {
-            font-family: "Microsoft JhengHei", "微軟正黑體", "Microsoft YaHei", "微軟雅黑", "WQY Zen Hei", "DejaVu Sans", "SimHei", "SimSun", sans-serif !important;
-            font-variant: normal !important;
+            font-family: "SimSun", "新細明體", "PMingLiU", "MingLiU", "細明體", serif !important;
+            font-weight: normal !important;
           }
           body {
-            font-family: "Microsoft JhengHei", "微軟正黑體", "Microsoft YaHei", "微軟雅黑", "WQY Zen Hei", "DejaVu Sans", "SimHei", "SimSun", sans-serif !important;
+            font-family: "SimSun", "新細明體", "PMingLiU", "MingLiU", "細明體", serif !important;
+            font-size: 14px;
           }
         `
       });
