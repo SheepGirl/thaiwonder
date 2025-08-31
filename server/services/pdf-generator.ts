@@ -23,8 +23,8 @@ class PDFGenerator {
     <!DOCTYPE html>
     <html lang="zh-TW">
     <head>
-        <meta charset="BIG5">
-        <meta http-equiv="Content-Type" content="text/html; charset=BIG5">
+        <meta charset="UTF-8">
+        <meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
         <meta name="viewport" content="width=device-width, initial-scale=1.0">
         <title>旅遊確認單 - ${order.id}</title>
         <meta name="format-detection" content="telephone=no">
@@ -37,17 +37,21 @@ class PDFGenerator {
             }
             
             body {
-                font-family: "SimSun", "新細明體", "PMingLiU", "MingLiU", "細明體", serif !important;
+                font-family: "Microsoft JhengHei UI", "Microsoft JhengHei", "微軟正黑體", "Noto Sans TC", "思源黑體", "Source Han Sans TC", "PingFang TC", "Apple LiGothic Medium", "Helvetica Neue", sans-serif !important;
                 line-height: 1.6;
                 color: #333;
                 background: white;
                 font-weight: normal;
                 font-size: 14px;
+                -webkit-font-feature-settings: "liga" off;
+                font-feature-settings: "liga" off;
             }
             
             * {
-                font-family: "SimSun", "新細明體", "PMingLiU", "MingLiU", "細明體", serif !important;
+                font-family: "Microsoft JhengHei UI", "Microsoft JhengHei", "微軟正黑體", "Noto Sans TC", "思源黑體", "Source Han Sans TC", "PingFang TC", "Apple LiGothic Medium", "Helvetica Neue", sans-serif !important;
                 font-weight: normal !important;
+                -webkit-font-smoothing: antialiased;
+                -moz-osx-font-smoothing: grayscale;
             }
             
             .container {
@@ -465,10 +469,10 @@ class PDFGenerator {
       const html = await this.generateHTML(order, settings, true);
       console.log('HTML generated, setting content...');
       
-      // 設定 BIG5 編碼和繁體中文語言環境
+      // 設定 UTF-8 編碼和繁體中文語言環境
       await page.setExtraHTTPHeaders({
         'Accept-Language': 'zh-TW,zh;q=0.9,en;q=0.8',
-        'Accept-Charset': 'BIG5,UTF-8'
+        'Accept-Charset': 'UTF-8'
       });
       
       await page.setContent(html, { 
@@ -477,16 +481,18 @@ class PDFGenerator {
       });
       console.log('Content set, applying Chinese fonts...');
       
-      // 強制套用繁體中文字體 - 使用 BIG5 編碼和細明體
+      // 強制套用繁體中文字體 - 使用系統字體
       await page.addStyleTag({
         content: `
-          @charset "BIG5";
+          @charset "UTF-8";
           * {
-            font-family: "SimSun", "新細明體", "PMingLiU", "MingLiU", "細明體", serif !important;
+            font-family: "Microsoft JhengHei UI", "Microsoft JhengHei", "微軟正黑體", "Noto Sans TC", "思源黑體", "Source Han Sans TC", "sans-serif" !important;
             font-weight: normal !important;
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
           }
           body {
-            font-family: "SimSun", "新細明體", "PMingLiU", "MingLiU", "細明體", serif !important;
+            font-family: "Microsoft JhengHei UI", "Microsoft JhengHei", "微軟正黑體", "Noto Sans TC", "思源黑體", "Source Han Sans TC", "sans-serif" !important;
             font-size: 14px;
           }
         `

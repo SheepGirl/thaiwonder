@@ -15,24 +15,36 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import Navigation from "@/components/navigation";
 
-// 添加全域樣式到頭部
+// 添加全域樣式到頭部 - 強制顯示水平捲軸
 if (typeof document !== 'undefined') {
   const styleElement = document.createElement('style');
   styleElement.textContent = `
+    .table-container {
+      overflow-x: scroll !important;
+      scrollbar-width: auto !important;
+    }
     .table-container::-webkit-scrollbar {
-      height: 12px !important;
+      height: 14px !important;
       display: block !important;
+      -webkit-appearance: none !important;
     }
     .table-container::-webkit-scrollbar-track {
-      background: #f1f1f1;
-      border-radius: 6px;
+      background: #f1f1f1 !important;
+      border-radius: 7px !important;
+      -webkit-box-shadow: inset 0 0 6px rgba(0,0,0,0.1) !important;
     }
     .table-container::-webkit-scrollbar-thumb {
-      background: #888;
-      border-radius: 6px;
+      background: #888 !important;
+      border-radius: 7px !important;
+      -webkit-box-shadow: 0 0 0 1px rgba(255,255,255,.5) !important;
     }
     .table-container::-webkit-scrollbar-thumb:hover {
-      background: #555;
+      background: #555 !important;
+    }
+    /* 強制 Firefox 顯示捲軸 */
+    .table-container {
+      scrollbar-width: auto !important;
+      scrollbar-color: #888 #f1f1f1 !important;
     }
   `;
   if (!document.head.querySelector('[data-scrollbar-styles]')) {
@@ -185,8 +197,9 @@ export default function OrdersListPage() {
               className="table-container"
               style={{ 
                 overflowX: 'scroll',
-                scrollbarWidth: 'thin',
-                scrollbarColor: '#888 #f1f1f1'
+                scrollbarWidth: 'auto',
+                scrollbarColor: '#888 #f1f1f1',
+                WebkitOverflowScrolling: 'touch'
               }}
             >
               <Table className="min-w-max">
