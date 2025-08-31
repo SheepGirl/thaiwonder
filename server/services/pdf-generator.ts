@@ -308,8 +308,19 @@ class PDFGenerator {
         '--max_old_space_size=4096',
         '--font-render-hinting=none',
         '--disable-font-subpixel-positioning',
-        // 部署環境專用參數
-        ...(isProduction ? ['--disable-software-rasterizer', '--run-all-compositor-stages-before-draw', '--disable-new-content-rendering-timeout'] : [])
+        '--lang=zh-TW',
+        '--enable-font-antialiasing',
+        '--force-device-scale-factor=1',
+        '--disable-font-display-auto-fallback',
+        // 部署環境專用參數 - 增強中文字體支援
+        ...(isProduction ? [
+          '--disable-software-rasterizer', 
+          '--run-all-compositor-stages-before-draw', 
+          '--disable-new-content-rendering-timeout',
+          '--enable-precise-memory-info',
+          '--disable-default-apps',
+          '--disable-sync'
+        ] : [])
       ];
 
       // 嘗試多種瀏覽器路徑 (增強部署環境支援)
@@ -432,17 +443,38 @@ class PDFGenerator {
       });
       console.log('Content set, waiting for fonts...');
       
-      // 等待字體完全載入和 DOM 完成
+      // 等待字體完全載入和 DOM 完成 - 增強部署環境中文支援
       await page.evaluate(async () => {
         await document.fonts.ready;
-        // 確保 Noto Sans TC 字體載入
-        const fontFace = new FontFace('Noto Sans TC', 'url(https://fonts.gstatic.com/s/notosanstc/v26/-nFvOHM81r4j6k0gjAW3mujVU2B2G_Bx0gXeC5BNE.woff2)');
-        document.fonts.add(fontFace);
-        try {
-          await fontFace.load();
-        } catch (e) {
-          console.log('Font loading failed, continuing with system font');
+        
+        // 強制載入多個中文字體備用
+        const fonts = [
+          { name: 'Noto Sans TC', url: 'https://fonts.gstatic.com/s/notosanstc/v26/-nFvOHM81r4j6k0gjAW3mujVU2B2G_Bx0gXeC5BNE.woff2' },
+          { name: 'Noto Sans TC Regular', url: 'https://fonts.gstatic.com/s/notosanstc/v26/-nFvOHM81r4j6k0gjAW3mujVU2B2G_Bx0gXeC5BNE.woff2' },
+          { name: 'Source Han Sans TC', url: 'https://fonts.gstatic.com/s/notosanstc/v26/-nFvOHM81r4j6k0gjAW3mujVU2B2G_Bx0gXeC5BNE.woff2' }
+        ];
+        
+        for (const font of fonts) {
+          try {
+            const fontFace = new FontFace(font.name, `url(${font.url})`);
+            document.fonts.add(fontFace);
+            await fontFace.load();
+            console.log(`JPG: ${font.name} font loaded successfully`);
+          } catch (e) {
+            console.log(`JPG: Failed to load ${font.name}, using fallback`);
+          }
         }
+        
+        // 確保字體應用到所有元素
+        document.body.style.fontFamily = "'Noto Sans TC', 'Source Han Sans TC', 'Microsoft YaHei', 'PingFang TC', sans-serif";
+        
+        // 強制重新渲染文本
+        const allElements = document.querySelectorAll('*');
+        allElements.forEach(el => {
+          if (el.textContent && el.textContent.match(/[\u4e00-\u9fff]/)) {
+            el.style.fontFamily = "'Noto Sans TC', 'Source Han Sans TC', 'Microsoft YaHei', 'PingFang TC', sans-serif";
+          }
+        });
       });
       
       // 額外等待確保中文字體完全渲染

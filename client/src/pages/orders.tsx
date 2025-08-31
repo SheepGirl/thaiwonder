@@ -405,7 +405,7 @@ export default function OrdersPage() {
 
             {/* 訂單表格 */}
             <div className="overflow-x-auto">
-              <Table>
+              <Table className="min-w-max">
                 <TableHeader>
                   <TableRow>
                     <TableHead className="w-12">
@@ -437,7 +437,7 @@ export default function OrdersPage() {
                           onCheckedChange={() => handleSelectOrder(order.id)}
                         />
                       </TableCell>
-                      <TableCell className="font-medium">
+                      <TableCell className="font-medium whitespace-nowrap">
                         <button
                           onClick={() => window.location.href = `/orders/${order.id}`}
                           className="text-blue-600 hover:text-blue-800 hover:underline"
@@ -445,11 +445,11 @@ export default function OrdersPage() {
                           {order.id}
                         </button>
                       </TableCell>
-                      <TableCell>{order.customerName}</TableCell>
-                      <TableCell>{order.tripName}</TableCell>
-                      <TableCell>{formatDate(order.startDate)}</TableCell>
-                      <TableCell>{order.passengerCount}</TableCell>
-                      <TableCell>{formatCurrency(order.sellingPrice)}</TableCell>
+                      <TableCell className="whitespace-nowrap">{order.customerName}</TableCell>
+                      <TableCell className="whitespace-nowrap">{order.tripName}</TableCell>
+                      <TableCell className="whitespace-nowrap">{formatDate(order.startDate)}</TableCell>
+                      <TableCell className="whitespace-nowrap">{order.passengerCount}</TableCell>
+                      <TableCell className="whitespace-nowrap">{formatCurrency(order.sellingPrice)}</TableCell>
                       <TableCell>
                         <Select 
                           value={order.status} 
@@ -506,10 +506,10 @@ export default function OrdersPage() {
                           </SelectContent>
                         </Select>
                       </TableCell>
-                      <TableCell>{order.region || '-'}</TableCell>
-                      <TableCell>{order.source}</TableCell>
-                      <TableCell>{order.createdBy}</TableCell>
-                      <TableCell>{formatDate(order.createdAt)}</TableCell>
+                      <TableCell className="whitespace-nowrap">{order.region || '-'}</TableCell>
+                      <TableCell className="whitespace-nowrap">{order.source}</TableCell>
+                      <TableCell className="whitespace-nowrap">{order.createdBy}</TableCell>
+                      <TableCell className="whitespace-nowrap">{formatDate(order.createdAt)}</TableCell>
                       <TableCell>
                         <div className="flex items-center justify-center space-x-1">
                           <Button

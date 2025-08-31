@@ -257,7 +257,10 @@ export default function OrderTable({ onOrderSelect, onOrderEdit }: OrderTablePro
                             <Button 
                               size="sm" 
                               variant="outline"
-                              onClick={() => onOrderSelect?.(order)}
+                              onClick={() => {
+                                console.log('View details clicked for order:', order.id);
+                                window.location.href = `/orders/${order.id}`;
+                              }}
                               className="text-success-600 hover:text-success-900"
                               title="查看詳情"
                             >
