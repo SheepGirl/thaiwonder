@@ -290,8 +290,14 @@ export default function OrdersListPage() {
                           <Button
                             variant="ghost"
                             size="sm"
-                            onClick={() => window.open(`/api/export/${order.id}/jpg`, '_blank')}
-                            className="h-8 w-8 p-0"
+                            onClick={() => {
+                              const link = document.createElement('a');
+                              link.href = `/api/export/${order.id}/jpg`;
+                              link.download = `確認單-${order.id}.jpg`;
+                              link.click();
+                            }}
+                            className="h-8 w-8 p-0 text-blue-600 hover:text-blue-800"
+                            title="下載 JPG 確認單"
                           >
                             <Image className="h-4 w-4" />
                           </Button>
