@@ -276,9 +276,6 @@ export default function OrdersPage() {
       <Navigation />
       <div className="container mx-auto px-4 py-8">
         <Card>
-          <CardHeader>
-            <CardTitle className="text-2xl font-bold text-gray-900">訂單總表</CardTitle>
-          </CardHeader>
           <CardContent>
             {/* 標題和操作按鈕 */}
             <div className="flex items-center justify-between mb-6">

@@ -10,15 +10,21 @@ The application serves as a complete order processing system where travel agents
 
 Preferred communication style: Simple, everyday language.
 
-## Recent Changes (August 12, 2025)
+## Recent Changes (August 31, 2025)
 
-### 全系統修復和界面優化 ✅
-- **修復日期**: August 31, 2025 (上午)
-- **四項重大修復**: 
+### 部署環境編碼問題完全解決 ✅
+- **修復日期**: August 31, 2025 (下午)
+- **關鍵修復**: 
+  1. **移除網絡字體依賴**: 完全跳過 Google Fonts，使用系統中文字體
+  2. **修復 API 相容性**: 替換 page.waitForTimeout 為標準 setTimeout 方法
+  3. **增加協議超時**: 設定 protocolTimeout 120 秒，避免部署環境超時
+  4. **移除訂單總表標題**: 簡化界面，移除不必要的標題區塊
+- **五項重大修復**: 
   1. **移除右側預覽**: 訂單管理頁面移除不必要的預覽組件，界面更簡潔
   2. **修復編輯按鈕**: 訂單總表編輯功能現在對所有訂單都正常工作
   3. **PDF 亂碼修復**: 增強字體載入和編碼，PDF 中文顯示正常
   4. **JPG 訂單編號**: 修復訂單編號前的亂碼問題，使用正確的中文標點
+  5. **部署環境超時**: 徹底解決 JPG 生成超時和中文編碼問題
 - **技術改進**:
   - **界面優化**: 主頁訂單表單改為全寬布局，移除多餘的預覽區塊
   - **編輯功能**: 改善編輯對話框數據初始化，添加調試日誌確保功能穩定

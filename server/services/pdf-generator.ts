@@ -365,6 +365,7 @@ class PDFGenerator {
             launchOptions.executablePath = browserPath;
           }
           
+          launchOptions.protocolTimeout = 120000; // 增加協議超時到 120 秒
           const browser = await puppeteer.launch(launchOptions);
           
           console.log(`Successfully launched browser with path: ${browserPath || 'system default'}`);
@@ -380,6 +381,7 @@ class PDFGenerator {
       return await puppeteer.launch({
         headless: true,
         timeout: 30000,
+        protocolTimeout: 120000, // 增加協議超時到 120 秒
         args: commonArgs
       });
       
