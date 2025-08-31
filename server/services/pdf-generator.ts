@@ -412,7 +412,7 @@ class PDFGenerator {
       });
       
       // 跳過字體載入，直接生成 PDF
-      await page.waitForTimeout(500);
+      await new Promise(resolve => setTimeout(resolve, 500));
       
       const pdfBuffer = await page.pdf({
         format: 'A4',
@@ -465,7 +465,7 @@ class PDFGenerator {
       console.log('Content set, applying system fonts...');
       
       // 跳過網絡字體載入，直接使用系統字體
-      await page.waitForTimeout(300);
+      await new Promise(resolve => setTimeout(resolve, 300));
       console.log('Taking screenshot...');
       
       const screenshot = await page.screenshot({
@@ -506,7 +506,7 @@ class PDFGenerator {
         timeout: 8000 
       });
       
-      await page.waitForTimeout(300);
+      await new Promise(resolve => setTimeout(resolve, 300));
       
       const pdfBuffer = await page.pdf({
         format: 'A4',
