@@ -36,21 +36,38 @@ class PDFGenerator {
                 box-sizing: border-box;
             }
             
+            @font-face {
+                font-family: 'ChineseFallback';
+                src: local('Noto Sans CJK TC'),
+                     local('Source Han Sans TC'),
+                     local('Source Han Sans CN'),
+                     local('DejaVu Sans'),
+                     local('Liberation Sans'),
+                     local('Arial Unicode MS'),
+                     local('Microsoft YaHei'),
+                     local('SimHei'),
+                     local('SimSun');
+                unicode-range: U+4E00-9FFF, U+3400-4DBF, U+20000-2A6DF, U+F900-FAFF, U+2F800-2FA1F;
+            }
+            
             body {
-                font-family: "DejaVu Sans", "WQY Zen Hei", "Noto Sans CJK TC", "Source Han Sans", "AR PL UMing CN", "AR PL UMing HK", "AR PL UMing TW", serif !important;
+                font-family: 'ChineseFallback', monospace, serif !important;
                 line-height: 1.6;
                 color: #333;
                 background: white;
                 font-weight: normal;
                 font-size: 14px;
-                font-synthesis: none;
+                text-rendering: optimizeLegibility;
+                -webkit-font-smoothing: subpixel-antialiased;
+                -moz-osx-font-smoothing: auto;
             }
             
             * {
-                font-family: "DejaVu Sans", "WQY Zen Hei", "Noto Sans CJK TC", "Source Han Sans", "AR PL UMing CN", "AR PL UMing HK", "AR PL UMing TW", serif !important;
+                font-family: 'ChineseFallback', monospace, serif !important;
                 font-weight: normal !important;
-                -webkit-font-smoothing: antialiased;
-                font-synthesis: none;
+                text-rendering: optimizeLegibility !important;
+                -webkit-font-smoothing: subpixel-antialiased !important;
+                -moz-osx-font-smoothing: auto !important;
             }
             
             .container {
@@ -480,24 +497,60 @@ class PDFGenerator {
       });
       console.log('Content set, applying Chinese fonts...');
       
-      // 部署環境字體修復 - 跳過網路字體，使用系統字體
+      // 部署環境徹底修復 - 直接載入字體文件
+      await page.evaluateOnNewDocument(() => {
+        // 強制設定中文字體
+        const fontCSS = `
+          @font-face {
+            font-family: 'ChineseFallback';
+            src: local('Noto Sans CJK TC'),
+                 local('Source Han Sans TC'),
+                 local('Source Han Sans CN'),
+                 local('DejaVu Sans'),
+                 local('Liberation Sans'),
+                 local('Arial Unicode MS'),
+                 local('Microsoft YaHei'),
+                 local('SimHei'),
+                 local('SimSun');
+            unicode-range: U+4E00-9FFF, U+3400-4DBF, U+20000-2A6DF, U+F900-FAFF, U+2F800-2FA1F;
+          }
+          * {
+            font-family: 'ChineseFallback', monospace, serif !important;
+            font-weight: normal !important;
+            text-rendering: optimizeLegibility !important;
+            -webkit-font-smoothing: subpixel-antialiased !important;
+            -moz-osx-font-smoothing: auto !important;
+          }
+          body {
+            font-family: 'ChineseFallback', monospace, serif !important;
+            font-size: 14px !important;
+            line-height: 1.6 !important;
+          }
+        `;
+        
+        const style = document.createElement('style');
+        style.type = 'text/css';
+        style.textContent = fontCSS;
+        document.head.insertBefore(style, document.head.firstChild);
+      });
+      
       await page.addStyleTag({
         content: `
           @charset "UTF-8";
           * {
-            font-family: "DejaVu Sans", "WQY Zen Hei", "Noto Sans CJK TC", "Source Han Sans", "AR PL UMing CN", "AR PL UMing HK", "AR PL UMing TW", serif !important;
+            font-family: 'ChineseFallback', monospace, serif !important;
             font-weight: normal !important;
-            -webkit-font-smoothing: antialiased;
-            font-synthesis: none;
+            text-rendering: optimizeLegibility !important;
           }
           body {
-            font-family: "DejaVu Sans", "WQY Zen Hei", "Noto Sans CJK TC", "Source Han Sans", "AR PL UMing CN", "AR PL UMing HK", "AR PL UMing TW", serif !important;
+            font-family: 'ChineseFallback', monospace, serif !important;
             font-size: 14px;
             line-height: 1.6;
           }
         `
       });
-      await new Promise(resolve => setTimeout(resolve, 1000));
+      // 額外等待讓字體完全載入
+      await new Promise(resolve => setTimeout(resolve, 2000));
       console.log('Taking screenshot...');
       
       const screenshot = await page.screenshot({

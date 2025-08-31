@@ -4,7 +4,7 @@ hidden = [".config", ".git", "generated-icon.png", "node_modules", "dist"]
 
 [nix]
 channel = "stable-24_05"
-packages = ["chromium", "dejavu_fonts", "wqy_zenhei", "noto-fonts"]
+packages = ["chromium", "dejavu_fonts", "wqy_zenhei", "noto-fonts", "fontconfig", "liberation_ttf"]
 
 [deployment]
 deploymentTarget = "autoscale"
