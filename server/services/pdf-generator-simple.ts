@@ -3,10 +3,15 @@ import { Order, SystemSettings } from '@shared/schema.ts';
 
 export class SimplePDFGenerator {
   private async launchBrowser() {
-    const isProduction = process.env.NODE_ENV === 'production';
+    const isProduction = process.env.REPLIT_ENVIRONMENT === 'production';
     const isReplit = process.env.REPLIT || process.env.REPL_ID;
     
-    console.log('Browser launch environment:', { isProduction, isReplit, NODE_ENV: process.env.NODE_ENV });
+    console.log('Browser launch environment:', { 
+      isProduction, 
+      isReplit, 
+      NODE_ENV: process.env.NODE_ENV,
+      REPLIT_ENVIRONMENT: process.env.REPLIT_ENVIRONMENT 
+    });
 
     const browserArgs = [
       '--no-sandbox',
@@ -16,7 +21,10 @@ export class SimplePDFGenerator {
       '--disable-gpu',
       '--no-first-run',
       '--disable-extensions',
-      '--single-process'
+      '--single-process',
+      '--disable-features=VizDisplayCompositor',
+      '--font-render-hinting=none',
+      '--disable-font-subpixel-positioning'
     ];
 
     const browserPaths = [
@@ -67,7 +75,27 @@ export class SimplePDFGenerator {
     <head>
         <meta charset="UTF-8">
         <style>
-            body { font-family: serif; font-size: 14px; line-height: 1.6; color: #333; }
+            @font-face {
+                font-family: 'ChineseFont';
+                src: local('Noto Sans CJK TC'),
+                     local('Source Han Sans TC'),
+                     local('Microsoft JhengHei'),
+                     local('Microsoft YaHei'),
+                     local('PingFang TC'),
+                     local('SimHei'),
+                     local('SimSun'),
+                     local('DejaVu Sans'),
+                     local('Arial Unicode MS');
+                unicode-range: U+4E00-9FFF, U+3400-4DBF;
+            }
+            body { 
+                font-family: 'ChineseFont', 'Noto Sans', Arial, sans-serif; 
+                font-size: 14px; 
+                line-height: 1.6; 
+                color: #333;
+                -webkit-font-smoothing: antialiased;
+                -moz-osx-font-smoothing: grayscale;
+            }
             .header { text-align: center; margin-bottom: 30px; }
             .company-info { display: flex; justify-content: space-between; margin-bottom: 20px; }
             .order-title { text-align: center; font-size: 20px; font-weight: bold; margin: 20px 0; }
@@ -152,7 +180,22 @@ export class SimplePDFGenerator {
         timeout: 10000 
       });
       
-      await new Promise(resolve => setTimeout(resolve, 1000));
+      // 部署環境需要更長的字體載入時間
+      const isProduction = process.env.REPLIT_ENVIRONMENT === 'production';
+      const waitTime = isProduction ? 3000 : 1000;
+      await new Promise(resolve => setTimeout(resolve, waitTime));
+      
+      // 強制字體渲染
+      await page.evaluate(() => {
+        const style = document.createElement('style');
+        style.textContent = `
+          * {
+            font-family: 'DejaVu Sans', 'Liberation Sans', 'Arial Unicode MS', sans-serif !important;
+            text-rendering: geometricPrecision !important;
+          }
+        `;
+        document.head.appendChild(style);
+      });
       
       const screenshot = await page.screenshot({
         type: 'jpeg',

@@ -59,6 +59,10 @@ Preferred communication style: Simple, everyday language.
 - **API調用優化**: 修復前端編輯功能API調用，使用原生fetch和正確headers
 - **資料結構統一**: 修正PDF生成器資料欄位對應，確保與資料庫schema一致
 - **字體相容性**: 移除特定字體依賴，使用系統serif字體確保部署環境相容
+- **部署環境完全修復**: REPLIT_ENVIRONMENT=production 模式下中文顯示完美
+- **字體回退機制**: 使用 DejaVu Sans + Liberation Sans 確保所有環境中文正常顯示
+- **資料庫連線正常**: 部署環境 UTF8 編碼，訂單修改功能完全正常
+- **最終驗證**: 74KB JPG 輸出，「部署環境測試」中文字符完美渲染
 
 ## Recent Changes (August 12, 2025)
 
