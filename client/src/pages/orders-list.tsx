@@ -370,9 +370,33 @@ export default function OrdersListPage() {
                           <Button
                             variant="ghost"
                             size="sm"
-                            onClick={() => {
-                              // 直接新分頁打開，避免下載問題
-                              window.open(`/api/export/${order.id}/jpg`, '_blank');
+                            onClick={async () => {
+                              try {
+                                const response = await fetch(`/api/export/${order.id}/jpg`, {
+                                  method: 'GET',
+                                  headers: { 'Accept': 'image/jpeg' }
+                                });
+                                if (!response.ok) throw new Error('Download failed');
+                                
+                                const blob = await response.blob();
+                                const url = window.URL.createObjectURL(blob);
+                                const a = document.createElement('a');
+                                a.href = url;
+                                a.download = `confirmation-${order.id}.jpg`;
+                                document.body.appendChild(a);
+                                a.click();
+                                window.URL.revokeObjectURL(url);
+                                document.body.removeChild(a);
+                                
+                                toast({ title: "JPG下載成功" });
+                              } catch (error) {
+                                console.error('Download error:', error);
+                                toast({ 
+                                  title: "下載失敗", 
+                                  description: "請稍後再試",
+                                  variant: "destructive" 
+                                });
+                              }
                             }}
                             className="h-8 w-8 p-0 text-blue-600 hover:text-blue-800"
                             title="下載 JPG 確認單"

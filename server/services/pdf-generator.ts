@@ -212,7 +212,7 @@ class PDFGenerator {
             </div>
             
             <div class="title">
-                <h2>${isQuote ? '旅遊報價單' : '旅遊確認單'}</h2>
+                <h2>行程確認單</h2>
                 <p>訂單編號：${order.id}</p>
             </div>
             
@@ -292,7 +292,7 @@ class PDFGenerator {
             </div>
             
             <div class="footer">
-                <p>此${isQuote ? '報價單' : '確認單'}由系統自動產生，如有疑問請聯繫客服</p>
+                <p>此確認單由系統自動產生，如有疑問請聯繫客服</p>
                 <p>產生時間: ${new Date().toLocaleString('zh-TW')}</p>
             </div>
         </div>
@@ -303,8 +303,8 @@ class PDFGenerator {
 
   private async getOptimizedBrowser() {
     try {
-      // 檢測運行環境
-      const isProduction = process.env.NODE_ENV === 'production' || process.env.REPLIT_DEPLOYMENT === '1';
+      // 檢測運行環境 - 修復部署環境檢測
+      const isProduction = process.env.REPLIT_ENVIRONMENT === 'production';
       const isReplit = process.env.REPLIT_CLUSTER || process.env.REPL_ID;
       
       console.log('Browser launch environment:', { isProduction, isReplit, NODE_ENV: process.env.NODE_ENV });
