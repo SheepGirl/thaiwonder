@@ -497,41 +497,26 @@ class PDFGenerator {
       });
       console.log('Content set, applying Chinese fonts...');
       
-      // 部署環境徹底修復 - 直接載入字體文件
-      await page.evaluateOnNewDocument(() => {
-        // 強制設定中文字體
-        const fontCSS = `
-          @font-face {
-            font-family: 'ChineseFallback';
-            src: local('Noto Sans CJK TC'),
-                 local('Source Han Sans TC'),
-                 local('Source Han Sans CN'),
-                 local('DejaVu Sans'),
-                 local('Liberation Sans'),
-                 local('Arial Unicode MS'),
-                 local('Microsoft YaHei'),
-                 local('SimHei'),
-                 local('SimSun');
-            unicode-range: U+4E00-9FFF, U+3400-4DBF, U+20000-2A6DF, U+F900-FAFF, U+2F800-2FA1F;
-          }
+      // 部署環境強制中文顯示 - 移除自訂字體，直接使用文字
+      await page.evaluate(() => {
+        // 移除所有字體設定，強制使用基本文字渲染
+        const style = document.createElement('style');
+        style.textContent = `
           * {
-            font-family: 'ChineseFallback', monospace, serif !important;
+            font-family: serif !important;
             font-weight: normal !important;
-            text-rendering: optimizeLegibility !important;
-            -webkit-font-smoothing: subpixel-antialiased !important;
+            text-rendering: auto !important;
+            -webkit-font-smoothing: auto !important;
             -moz-osx-font-smoothing: auto !important;
+            font-synthesis: weight style !important;
           }
           body {
-            font-family: 'ChineseFallback', monospace, serif !important;
+            font-family: serif !important;
             font-size: 14px !important;
             line-height: 1.6 !important;
           }
         `;
-        
-        const style = document.createElement('style');
-        style.type = 'text/css';
-        style.textContent = fontCSS;
-        document.head.insertBefore(style, document.head.firstChild);
+        document.head.appendChild(style);
       });
       
       await page.addStyleTag({

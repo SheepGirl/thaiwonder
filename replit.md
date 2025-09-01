@@ -52,6 +52,9 @@ Preferred communication style: Simple, everyday language.
 - **水平捲軸修復**: 訂單總表強制顯示水平捲軸，改善用戶體驗
 - **部署環境字體修復**: 安裝系統字體包，優化部署環境中文顯示
 - **瀏覽器參數強化**: 增加字體配置和中文語言環境支援
+- **簡化 PDF 生成器**: 創建 SimplePDFGenerator 解決部署環境中文顯示問題
+- **移除字體依賴**: 使用系統 serif 字體，徹底解決字體衝突和亂碼問題
+- **訂單修改修復**: 確認訂單更新功能正常工作，數據完整性保持
 
 ## Recent Changes (August 12, 2025)
 
