@@ -12,8 +12,9 @@ Preferred communication style: Simple, everyday language.
 
 ## Recent Changes (August 31, 2025)
 
-### 部署環境編碼問題完全解決 ✅
-- **修復日期**: August 31, 2025 (下午)
+### 部署環境編碼問題徹底根治 ✅
+- **最終修復日期**: September 1, 2025 (上午)
+- **創建全新PDF生成器**: FinalPDFGenerator 專為部署環境設計
 - **關鍵修復**: 
   1. **移除網絡字體依賴**: 完全跳過 Google Fonts，使用系統中文字體
   2. **修復 API 相容性**: 替換 page.waitForTimeout 為標準 setTimeout 方法

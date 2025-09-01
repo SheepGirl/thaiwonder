@@ -77,28 +77,49 @@ export default function OrdersListPage() {
     queryKey: ["/api/orders"],
   });
 
-  // Status change mutation - 增強錯誤處理
+  // 訂單更新功能 - 完全重寫
   const updateOrderMutation = useMutation({
     mutationFn: async ({ id, data }: { id: string; data: any }) => {
-      console.log('Updating order:', id, data); // 調試用
-      const response = await fetch(`/api/orders/${id}`, {
-        method: "PUT",
-        headers: { 
-          "Content-Type": "application/json",
-          "Accept": "application/json",
-        },
-        body: JSON.stringify(data),
-      });
+      console.log('=== 前端訂單更新開始 ===');
+      console.log('訂單ID:', id);
+      console.log('更新資料:', data);
       
-      if (!response.ok) {
-        const errorText = await response.text();
-        console.error('Update failed:', response.status, errorText);
-        throw new Error(`Update failed: ${response.status}`);
+      try {
+        // 建立絕對URL以確保部署環境正常
+        const baseUrl = window.location.origin;
+        const url = `${baseUrl}/api/orders/${id}`;
+        console.log('請求URL:', url);
+        
+        const response = await fetch(url, {
+          method: "PUT",
+          headers: { 
+            "Content-Type": "application/json",
+            "Accept": "application/json",
+            "Cache-Control": "no-cache",
+          },
+          body: JSON.stringify(data),
+        });
+        
+        console.log('回應狀態:', response.status, response.statusText);
+        
+        if (!response.ok) {
+          const errorText = await response.text();
+          console.error('更新失敗詳情:', {
+            status: response.status,
+            statusText: response.statusText,
+            errorText,
+            headers: Object.fromEntries(response.headers.entries())
+          });
+          throw new Error(`HTTP ${response.status}: ${errorText}`);
+        }
+        
+        const result = await response.json();
+        console.log('更新成功:', result);
+        return result;
+      } catch (error) {
+        console.error('請求異常:', error);
+        throw error;
       }
-      
-      const result = await response.json();
-      console.log('Update success:', result); // 調試用
-      return result;
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/orders"] });

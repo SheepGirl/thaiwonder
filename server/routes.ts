@@ -7,6 +7,7 @@ import puppeteer from "puppeteer";
 import { googleSheetsService } from "./services/google-sheets";
 import { pdfGenerator } from "./services/pdf-generator";
 import { SimplePDFGenerator } from "./services/pdf-generator-simple";
+import { FinalPDFGenerator } from "./services/pdf-generator-final";
 import { emailService } from "./emailService";
 
 export async function registerRoutes(app: Express): Promise<Server> {
@@ -318,7 +319,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       console.log(`Starting JPG export for order: ${req.params.orderId} (GET method)`);
       const settings = await storage.getSystemSettings();
-      const jpgBuffer = await pdfGenerator.generateJPG(order, settings);
+      const simplePdfGenerator = new SimplePDFGenerator();
+      const jpgBuffer = await simplePdfGenerator.generateJPG(order, settings);
       const filename = `confirmation-${order.id}.jpg`;
       
       console.log(`JPG generated successfully: ${jpgBuffer.length} bytes`);
