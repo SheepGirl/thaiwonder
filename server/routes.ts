@@ -369,8 +369,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       console.log(`Starting JPG export for order: ${req.params.orderId} (GET method)`);
       const settings = await storage.getSystemSettings();
-      const ultimateGenerator = new UltimatePDFGenerator();
-      const jpgBuffer = await ultimateGenerator.generateJPG(order, settings);
+      const simplePdfGenerator = new SimplePDFGenerator();
+      const jpgBuffer = await simplePdfGenerator.generateJPG(order, settings);
       const filename = `confirmation-${order.id}.jpg`;
       
       console.log(`JPG generated successfully: ${jpgBuffer.length} bytes`);
@@ -401,8 +401,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       console.log(`Starting JPG export for order: ${req.params.orderId} (POST method)`);
       const settings = await storage.getSystemSettings();
-      const ultimateGenerator = new UltimatePDFGenerator();
-      const jpgBuffer = await ultimateGenerator.generateJPG(order, settings);
+      const simplePdfGenerator = new SimplePDFGenerator();
+      const jpgBuffer = await simplePdfGenerator.generateJPG(order, settings);
       const filename = `confirmation-${order.id}.jpg`;
       
       console.log(`JPG generated successfully: ${jpgBuffer.length} bytes`);

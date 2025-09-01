@@ -30,8 +30,26 @@ export default function OrderDetailsPage() {
 
   const updateOrderMutation = useMutation({
     mutationFn: async (data: any) => {
-      const response = await apiRequest(`/api/orders/${id}`, "PATCH", data);
-      return response;
+      console.log('=== 前端訂單更新 ===');
+      console.log('訂單ID:', id);
+      console.log('更新資料:', data);
+      
+      const response = await fetch(`/api/orders/${id}`, {
+        method: "PUT",
+        headers: { 
+          "Content-Type": "application/json",
+          "Accept": "application/json"
+        },
+        body: JSON.stringify(data),
+      });
+      
+      if (!response.ok) {
+        const errorText = await response.text();
+        console.error('更新失敗:', response.status, errorText);
+        throw new Error(`更新失敗: ${response.status}`);
+      }
+      
+      return response.json();
     },
     onSuccess: () => {
       toast({
@@ -79,16 +97,32 @@ export default function OrderDetailsPage() {
   };
 
   const handleExport = async (format: 'pdf' | 'jpg' | 'quote') => {
+    console.log('=== 前端下載功能 ===');
+    console.log('格式:', format);
+    console.log('訂單ID:', id);
+    
     try {
+      // 使用POST方法確保部署環境穩定性
       const response = await fetch(`/api/export/${id}/${format}`, {
         method: 'POST',
+        headers: {
+          "Content-Type": "application/json",
+          "Accept": format === 'pdf' ? 'application/pdf' : 'image/jpeg'
+        },
+        body: JSON.stringify({})
       });
       
+      console.log('回應狀態:', response.status);
+      
       if (!response.ok) {
-        throw new Error('Export failed');
+        const errorText = await response.text();
+        console.error('下載失敗:', response.status, errorText);
+        throw new Error(`下載失敗: ${response.status} - ${errorText}`);
       }
       
       const blob = await response.blob();
+      console.log('檔案大小:', blob.size, 'bytes');
+      
       const url = window.URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.style.display = 'none';
@@ -104,13 +138,14 @@ export default function OrderDetailsPage() {
       document.body.removeChild(a);
       
       toast({
-        title: "成功",
-        description: `${format === 'quote' ? '報價單' : '確認單'}下載完成`,
+        title: "下載成功",
+        description: `${format === 'quote' ? '報價單' : '確認單'}已下載 (${blob.size} bytes)`,
       });
     } catch (error) {
+      console.error('下載錯誤:', error);
       toast({
-        title: "錯誤",
-        description: `${format === 'quote' ? '報價單' : '確認單'}下載失敗`,
+        title: "下載失敗",
+        description: error instanceof Error ? error.message : "請稍後再試",
         variant: "destructive",
       });
     }

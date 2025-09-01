@@ -33,7 +33,7 @@ export class UltimatePDFGenerator {
       });
 
       // 強制等待確保內容載入
-      await page.waitForTimeout(3000);
+      await new Promise(resolve => setTimeout(resolve, 3000));
 
       console.log('Taking screenshot...');
       const screenshot = await page.screenshot({
@@ -325,7 +325,7 @@ export class UltimatePDFGenerator {
       const html = this.generateUltimateHTML(order);
       
       await page.setContent(html, { waitUntil: 'domcontentloaded' });
-      await page.waitForTimeout(2000);
+      await new Promise(resolve => setTimeout(resolve, 2000));
 
       const pdf = await page.pdf({
         format: 'A4',
