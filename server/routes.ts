@@ -8,6 +8,7 @@ import { googleSheetsService } from "./services/google-sheets";
 import { pdfGenerator } from "./services/pdf-generator";
 import { SimplePDFGenerator } from "./services/pdf-generator-simple";
 import { FinalPDFGenerator } from "./services/pdf-generator-final";
+import { UltimatePDFGenerator } from "./services/pdf-generator-ultimate";
 import { emailService } from "./emailService";
 
 export async function registerRoutes(app: Express): Promise<Server> {
@@ -131,17 +132,66 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // 訂單更新端點 - 完全重寫以解決部署環境問題
   app.put("/api/orders/:id", async (req, res) => {
+    console.log('=== PUT /api/orders/:id ===');
+    console.log('訂單ID:', req.params.id);
+    console.log('請求資料:', req.body);
+    console.log('環境:', {
+      NODE_ENV: process.env.NODE_ENV,
+      REPLIT_ENV: process.env.REPLIT_ENVIRONMENT
+    });
+    
     try {
-      const updates = req.body;
-      const order = await storage.updateOrder(req.params.id, updates);
-      if (!order) {
-        res.status(404).json({ message: "Order not found" });
-        return;
+      // 驗證訂單是否存在
+      const existingOrder = await storage.getOrder(req.params.id);
+      if (!existingOrder) {
+        console.log('訂單不存在:', req.params.id);
+        return res.status(404).json({ message: "Order not found" });
       }
-      res.json(order);
+      
+      console.log('現有訂單:', existingOrder);
+      
+      // 直接使用請求資料，不進行複雜驗證
+      const updates = req.body;
+      console.log('更新資料:', updates);
+      
+      // 執行更新
+      const updatedOrder = await storage.updateOrder(req.params.id, updates);
+      if (!updatedOrder) {
+        console.log('更新失敗 - storage 回傳 null');
+        return res.status(500).json({ 
+          message: "Update failed - storage returned null",
+          orderId: req.params.id 
+        });
+      }
+      
+      console.log('更新成功:', updatedOrder);
+      
+      // 回傳結果
+      res.json(updatedOrder);
+      
     } catch (error) {
-      res.status(500).json({ message: "Internal server error" });
+      console.error("訂單更新錯誤:", error);
+      console.error("錯誤類型:", typeof error);
+      console.error("錯誤堆疊:", error instanceof Error ? error.stack : 'No stack');
+      
+      // 詳細錯誤資訊
+      const errorResponse = {
+        message: "Failed to update order",
+        error: error instanceof Error ? error.message : String(error),
+        orderId: req.params.id,
+        timestamp: new Date().toISOString(),
+        environment: process.env.REPLIT_ENVIRONMENT || 'development'
+      };
+      
+      if (process.env.NODE_ENV === 'development') {
+        errorResponse.stack = error instanceof Error ? error.stack : undefined;
+        errorResponse.body = req.body;
+        errorResponse.existingOrder = existingOrder;
+      }
+      
+      res.status(500).json(errorResponse);
     }
   });
 
@@ -319,8 +369,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       console.log(`Starting JPG export for order: ${req.params.orderId} (GET method)`);
       const settings = await storage.getSystemSettings();
-      const simplePdfGenerator = new SimplePDFGenerator();
-      const jpgBuffer = await simplePdfGenerator.generateJPG(order, settings);
+      const ultimateGenerator = new UltimatePDFGenerator();
+      const jpgBuffer = await ultimateGenerator.generateJPG(order, settings);
       const filename = `confirmation-${order.id}.jpg`;
       
       console.log(`JPG generated successfully: ${jpgBuffer.length} bytes`);
@@ -351,8 +401,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       console.log(`Starting JPG export for order: ${req.params.orderId} (POST method)`);
       const settings = await storage.getSystemSettings();
-      const simplePdfGenerator = new SimplePDFGenerator();
-      const jpgBuffer = await simplePdfGenerator.generateJPG(order, settings);
+      const ultimateGenerator = new UltimatePDFGenerator();
+      const jpgBuffer = await ultimateGenerator.generateJPG(order, settings);
       const filename = `confirmation-${order.id}.jpg`;
       
       console.log(`JPG generated successfully: ${jpgBuffer.length} bytes`);
