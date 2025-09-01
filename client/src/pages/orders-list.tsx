@@ -77,25 +77,38 @@ export default function OrdersListPage() {
     queryKey: ["/api/orders"],
   });
 
-  // Status change mutation
+  // Status change mutation - 增強錯誤處理
   const updateOrderMutation = useMutation({
     mutationFn: async ({ id, data }: { id: string; data: any }) => {
+      console.log('Updating order:', id, data); // 調試用
       const response = await fetch(`/api/orders/${id}`, {
         method: "PUT",
-        headers: { "Content-Type": "application/json" },
+        headers: { 
+          "Content-Type": "application/json",
+          "Accept": "application/json",
+        },
         body: JSON.stringify(data),
       });
-      if (!response.ok) throw new Error('Update failed');
-      return response.json();
+      
+      if (!response.ok) {
+        const errorText = await response.text();
+        console.error('Update failed:', response.status, errorText);
+        throw new Error(`Update failed: ${response.status}`);
+      }
+      
+      const result = await response.json();
+      console.log('Update success:', result); // 調試用
+      return result;
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/orders"] });
-      toast({ title: "訂單更新成功" });
+      toast({ title: "訂單更新成功", description: "資料已成功保存" });
     },
-    onError: () => {
+    onError: (error: any) => {
+      console.error('Update error:', error);
       toast({
         title: "更新失敗",
-        description: "請稍後再試",
+        description: error?.message || "請稍後再試",
         variant: "destructive",
       });
     },

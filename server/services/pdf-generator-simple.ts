@@ -89,12 +89,13 @@ export class SimplePDFGenerator {
                 unicode-range: U+4E00-9FFF, U+3400-4DBF;
             }
             body { 
-                font-family: 'ChineseFont', 'Noto Sans', Arial, sans-serif; 
+                font-family: 'DejaVu Sans', 'Liberation Sans', Arial, monospace; 
                 font-size: 14px; 
                 line-height: 1.6; 
                 color: #333;
-                -webkit-font-smoothing: antialiased;
-                -moz-osx-font-smoothing: grayscale;
+                -webkit-font-smoothing: none;
+                -moz-osx-font-smoothing: auto;
+                text-rendering: optimizeSpeed;
             }
             .header { text-align: center; margin-bottom: 30px; }
             .company-info { display: flex; justify-content: space-between; margin-bottom: 20px; }
@@ -114,7 +115,7 @@ export class SimplePDFGenerator {
             </div>
         </div>
 
-        <div class="order-title">旅遊確認單<br>訂單編號：${order.id}</div>
+        <div class="order-title">行程確認單<br>訂單編號：${order.id}</div>
 
         <div class="content">
             <div class="section">
@@ -185,16 +186,21 @@ export class SimplePDFGenerator {
       const waitTime = isProduction ? 3000 : 1000;
       await new Promise(resolve => setTimeout(resolve, waitTime));
       
-      // 強制字體渲染
+      // 部署環境字體強化 - 移除自定義字體，使用純文字
       await page.evaluate(() => {
-        const style = document.createElement('style');
-        style.textContent = `
-          * {
-            font-family: 'DejaVu Sans', 'Liberation Sans', 'Arial Unicode MS', sans-serif !important;
-            text-rendering: geometricPrecision !important;
+        // 完全移除字體設定，讓瀏覽器使用最基本的渲染
+        document.body.style.fontFamily = 'monospace';
+        document.body.style.fontSize = '14px';
+        document.body.style.lineHeight = '1.6';
+        
+        // 強制所有文字使用相同字體
+        const allElements = document.querySelectorAll('*');
+        allElements.forEach(el => {
+          if (el instanceof HTMLElement) {
+            el.style.fontFamily = 'monospace';
+            el.style.fontWeight = 'normal';
           }
-        `;
-        document.head.appendChild(style);
+        });
       });
       
       const screenshot = await page.screenshot({
