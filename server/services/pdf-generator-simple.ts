@@ -53,6 +53,7 @@ export class SimplePDFGenerator {
 
   private generateHTML(order: Order, settings?: SystemSettings): string {
     const formatCurrency = (amount: string | number) => {
+      if (!amount) return 'NT$ 0';
       return new Intl.NumberFormat('zh-TW', {
         style: 'currency',
         currency: 'TWD',
@@ -93,15 +94,15 @@ export class SimplePDFGenerator {
                 <div class="field"><span class="label">姓名:</span> ${order.customerName}</div>
                 <div class="field"><span class="label">電話:</span> ${order.customerPhone}</div>
                 <div class="field"><span class="label">信箱:</span> ${order.customerEmail}</div>
-                <div class="field"><span class="label">人數:</span> ${order.adultCount}人</div>
+                <div class="field"><span class="label">人數:</span> ${order.passengerCount}人</div>
             </div>
             
             <div class="section">
                 <h3>行程資訊</h3>
                 <div class="field"><span class="label">行程:</span> ${order.tripName}</div>
                 <div class="field"><span class="label">代碼:</span> ${order.tripCode}</div>
-                <div class="field"><span class="label">出發:</span> ${order.departureDate}</div>
-                <div class="field"><span class="label">回程:</span> ${order.returnDate}</div>
+                <div class="field"><span class="label">出發:</span> ${order.startDate}</div>
+                <div class="field"><span class="label">回程:</span> ${order.endDate}</div>
             </div>
         </div>
 
@@ -109,14 +110,14 @@ export class SimplePDFGenerator {
             <h3>費用明細</h3>
             <div style="display: flex; justify-content: space-between; margin: 10px 0;">
                 <span>行程費用 (每人)</span>
-                <span>${formatCurrency(order.totalAmount / order.adultCount)}</span>
+                <span>${formatCurrency(order.sellingPrice && order.passengerCount ? parseFloat(order.sellingPrice) / order.passengerCount : 0)}</span>
             </div>
             <div style="display: flex; justify-content: space-between; margin: 10px 0;">
                 <span>人數</span>
-                <span>${order.adultCount}人</span>
+                <span>${order.passengerCount}人</span>
             </div>
             <hr>
-            <div class="total">總金額 ${formatCurrency(order.totalAmount)}</div>
+            <div class="total">總金額 ${formatCurrency(order.sellingPrice)}</div>
         </div>
 
         <div style="margin: 30px 0;">

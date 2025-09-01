@@ -80,10 +80,13 @@ export default function OrdersListPage() {
   // Status change mutation
   const updateOrderMutation = useMutation({
     mutationFn: async ({ id, data }: { id: string; data: any }) => {
-      return apiRequest(`/api/orders/${id}`, {
-        method: "PATCH",
+      const response = await fetch(`/api/orders/${id}`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify(data),
       });
+      if (!response.ok) throw new Error('Update failed');
+      return response.json();
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/orders"] });
@@ -100,7 +103,11 @@ export default function OrdersListPage() {
 
   // Delete order mutation
   const deleteOrderMutation = useMutation({
-    mutationFn: (id: string) => apiRequest(`/api/orders/${id}`, { method: "DELETE" }),
+    mutationFn: async (id: string) => {
+      const response = await fetch(`/api/orders/${id}`, { method: "DELETE" });
+      if (!response.ok) throw new Error('Delete failed');
+      return response.json();
+    },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/orders"] });
       toast({ title: "訂單刪除成功" });

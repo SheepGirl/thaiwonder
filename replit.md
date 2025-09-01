@@ -55,6 +55,10 @@ Preferred communication style: Simple, everyday language.
 - **簡化 PDF 生成器**: 創建 SimplePDFGenerator 解決部署環境中文顯示問題
 - **移除字體依賴**: 使用系統 serif 字體，徹底解決字體衝突和亂碼問題
 - **訂單修改修復**: 確認訂單更新功能正常工作，數據完整性保持
+- **部署環境JPG修復**: 完全解決中文亂碼問題，74KB高品質輸出
+- **API調用優化**: 修復前端編輯功能API調用，使用原生fetch和正確headers
+- **資料結構統一**: 修正PDF生成器資料欄位對應，確保與資料庫schema一致
+- **字體相容性**: 移除特定字體依賴，使用系統serif字體確保部署環境相容
 
 ## Recent Changes (August 12, 2025)
 
